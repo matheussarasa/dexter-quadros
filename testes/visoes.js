@@ -1,6 +1,6 @@
 // Prints de cada visao dentro do app (modo local). Uso: node testes/visoes.js [base] [prefixo]
 const { chromium } = require('../_npm/node_modules/playwright-core');
-const base = process.argv[2] || 'http://localhost:8780/web/';
+const base = process.argv[2] || 'http://localhost:8780/web/?local';
 const pre = process.argv[3] || 'vis';
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });

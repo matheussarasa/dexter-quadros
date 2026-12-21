@@ -3,7 +3,7 @@
 O Trello da Dexter, com código próprio e na marca: todos os projetos num menu só, quatro perfis e a visão de quem faz o quê. Roda na internet, e quem tem o link abre e mexe.
 
 - **Endereço:** https://matheussarasa.github.io/dexter-quadros/ (`Abrir Dexter Quadros.bat`)
-- **Banco:** Supabase (Postgres, tempo real e anexos). Conexão em `web/config.js`. A chave anon é pública por natureza.
+- **Banco:** Supabase, organização Dexter Tech, projeto `dexter-quadros` (São Paulo), na conta do Matheus (login com GitHub). Conexão em `web/config.js`; a chave anon é pública por natureza. Senha do banco e chaves no `.env` (fora do git).
 - **Código:** `web/` é o site estático. Usa Preact + htm sem build e não precisa instalar nada para rodar.
 
 ## Perfis
@@ -23,13 +23,13 @@ Matheus (Sócio Gestor), Vinícius (Sócio), Gregor (Sócio), Lucas (Desenvolved
 - **Projetos:** copiar projeto, modelos e exportar em JSON ou CSV. Para importar outro quadro do Trello: Criar, Projeto, Importar do Trello, usando o JSON exportado no Trello.
 
 ## Como roda e publica
-- Testar neste PC: `Rodar local (teste).bat` (com `config.js` vazio, roda em modo local só no navegador).
+- Testar neste PC sem mexer no banco: abrir com `?local` no fim do endereço (ex.: `http://localhost:8790/web/?local`), que roda em modo local só no navegador com os quadros de `web/dados-locais.json`.
 - Publicar mudança: `bash publicar.sh "mensagem"`. Faz o commit, envia a pasta `web/` para o ramo `gh-pages` e o GitHub Pages atualiza em cerca de 1 minuto.
-- Banco novo ou recriado: rodar `supabase/schema.sql` no SQL Editor do Supabase. Para importar de novo do Trello: `node importar/importar.mjs --supabase`, com `SUPABASE_URL` e `SUPABASE_KEY` em `.env` (fora do git). Reimportar sobrescreve o que foi editado no app nesses cartões.
+- Banco novo ou recriado: rodar `supabase/schema.sql` no SQL Editor do Supabase. Para importar de novo do Trello: `node importar/importar.mjs --supabase --arquivo importar/trello-sem-sopro.json` (o SOPRO fica de fora, pedido do Matheus), com `SUPABASE_URL` e `SUPABASE_KEY` em `.env` (fora do git). Reimportar sobrescreve o que foi editado no app nesses cartões.
 - O plano gratuito do Supabase pausa o banco depois de 7 dias sem uso. O workflow `manter-acordado` dá um ping a cada 2 dias.
 
 ## Testes
-`testes/smoke.js` (quadro e cartão), `testes/visoes.js` (prints de todas as visões), `testes/vista.html` (uma visão isolada) e `testes/automacao.html`. Rodar com o servidor local na porta 8780: `python -m http.server 8780`.
+`testes/smoke.js` (quadro e cartão), `testes/menus.js`, `testes/visoes.js` (prints de todas as visões), `testes/vista.html` (uma visão isolada) e `testes/automacao.html` rodam em modo local. `testes/tempo-real.js` usa o banco de verdade com dois navegadores (cria e apaga um projeto de teste). Rodar com o servidor local na porta 8780: `python -m http.server 8780`.
 
 ## O que falta / ideias
 - Login com senha por perfil, se um dia o link precisar ficar fechado (hoje quem tem o link entra).

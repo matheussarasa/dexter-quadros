@@ -1,7 +1,7 @@
 // Teste de fumaca: abre o site (modo local), escolhe perfil, abre quadro, cartao, arrasta, cria, comenta.
 // Uso: node testes/smoke.js [url-base] [prefixo]
 const { chromium } = require('../_npm/node_modules/playwright-core');
-const base = process.argv[2] || 'http://localhost:8780/web/';
+const base = process.argv[2] || 'http://localhost:8780/web/?local';
 const pre = process.argv[3] || 'smoke';
 const out = __dirname + '/saida/';
 (async () => {

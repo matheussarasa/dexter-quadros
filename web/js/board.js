@@ -54,6 +54,7 @@ export function BoardPage({ board, view }) {
     <div class="bhead">
       <div class="titulo"><${InlineEdit} value=${board.name} onSave=${v => A.updateBoard(board.id, { name: v })} /></div>
       <button class=${'ib' + (starred ? ' on' : '')} title="Favoritar" onClick=${() => A.toggleStar(board.id)}><${Icon} n="star" /></button>
+      ${board.prefs?.prioridade ? html`<span class="prio">Prioridade total</span>` : null}
       ${board.closed ? html`<span class="etq" style="background:var(--amarelo);color:var(--marinho)">Arquivado</span>` : null}
       <div class="visoes">${VIEWS.map(([k, t, ic]) => html`<button key=${k} class=${view === k ? 'on' : ''} onClick=${() => go('/b/' + board.id + '/' + k)}><${Icon} n=${ic} s=${15} />${t}</button>`)}</div>
       <div class="dir">
@@ -277,6 +278,7 @@ export function BoardMenu({ board, onClose }) {
   else if (pg === 'campos') body = html`<${FieldsManager} boardId=${board.id} />`;
   else if (pg === 'cor') body = html`<div class="cores">${Object.entries(BOARD_COLORS).map(([k, v]) => html`<button key=${k} title=${k} class=${board.color === k ? 'on' : ''} style=${`background:${v}`} onClick=${() => A.updateBoard(board.id, { color: k })}></button>`)}</div>`;
   else if (pg === 'cfg') body = html`<div>
+    <label class="op"><input type="checkbox" checked=${!!prefs.prioridade} onChange=${e => setPref('prioridade', e.target.checked)} /> Prioridade total (selo no menu, no início e no cabeçalho)</label>
     <label class="op"><input type="checkbox" checked=${prefs.showCovers !== false} onChange=${e => setPref('showCovers', e.target.checked)} /> Mostrar capas de imagem nos cartões</label>
     <label class="op"><input type="checkbox" checked=${!!prefs.cardNumbers} onChange=${e => setPref('cardNumbers', e.target.checked)} /> Mostrar número do cartão (#12)</label>
     <label class="op"><input type="checkbox" checked=${!!prefs.cardAging} onChange=${e => setPref('cardAging', e.target.checked)} /> Envelhecer cartões parados (somem aos poucos depois de 1, 2 e 4 semanas sem mexer)</label>

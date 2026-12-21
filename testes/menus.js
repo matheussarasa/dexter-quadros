@@ -1,6 +1,6 @@
 // Menus: lista, gaveta do projeto, mover cartao para outro projeto, campo, capa, anexo, novo projeto, busca, celular.
 const { chromium } = require('../_npm/node_modules/playwright-core');
-const base = process.argv[2] || 'http://localhost:8780/web/';
+const base = process.argv[2] || 'http://localhost:8780/web/?local';
 const out = __dirname + '/saida/menus-';
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
