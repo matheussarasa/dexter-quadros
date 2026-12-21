@@ -1,0 +1,83 @@
+const { chromium } = require('../_npm/node_modules/playwright-core');
+const base = 'http://localhost:8772/testes/vista.html';
+(async () => {
+  const br = await chromium.launch({ channel: 'chrome' });
+  const pg = await br.newPage({ viewport: { width: 1440, height: 900 } });
+  const errs = [];
+  pg.on('console', m => { if (['error', 'warning'].includes(m.type())) errs.push(m.type() + ': ' + m.text()); });
+  pg.on('response', r => { if (r.status() >= 400) errs.push('HTTP ' + r.status() + ' ' + r.url()); });
+  pg.on('pageerror', e => errs.push('pageerror: ' + e.message));
+  const open = async (b, name) => { await pg.goto(`${base}?v=timeline&b=${b}&css=linha.css`); await pg.waitForSelector('.lt-lane'); await pg.waitForTimeout(500); await pg.screenshot({ path: `testes/saida/${name}.png` }); };
+  await open('6b27d87203416e29afd58460', 'linha-marketing');
+  console.log('lanes', await pg.$$eval('.lt-lane', l => l.length), 'itens', await pg.$$eval('.lt-item', l => l.length), 'chips', await pg.$$eval('.lt-chip', l => l.length));
+  await pg.click('.visoes button:nth-child(1)'); await pg.waitForTimeout(400); await pg.screenshot({ path: 'testes/saida/linha-dia.png' });
+  await pg.click('.visoes button:nth-child(3)'); await pg.waitForTimeout(400); await pg.screenshot({ path: 'testes/saida/linha-mes.png' });
+  await pg.click('.visoes button:nth-child(2)'); await pg.waitForTimeout(400);
+  await pg.selectOption('.lt-ag select', 'membro'); await pg.waitForTimeout(300); await pg.screenshot({ path: 'testes/saida/linha-membro.png' });
+  await pg.selectOption('.lt-ag select', 'etiqueta'); await pg.waitForTimeout(300); await pg.screenshot({ path: 'testes/saida/linha-etiqueta.png' });
+  await pg.selectOption('.lt-ag select', 'lista'); await pg.waitForTimeout(300);
+  // arrastar uma barra +3 dias (semana: 16px por dia)
+  await pg.evaluate(() => { const sc = document.querySelector('.lt-sc'); const it = document.querySelector('.lt-item'); const r = it.getBoundingClientRect(); sc.scrollTo({ left: sc.scrollLeft + r.x - 600, behavior: 'instant' }); });
+  await pg.waitForTimeout(200);
+  const it = (await pg.$$('.lt-item'))[0];
+  const box = await it.boundingBox();
+  const title = (await it.getAttribute('title')).split('\n')[0];
+  const before = await pg.evaluate(t => [...window.__T.cards.values()].find(c => c.title === t && c.due_at), title);
+  console.log('antes', before.title, before.start_at, before.due_at, before.list_id);
+  const px = 16;
+  await pg.mouse.move(box.x + box.width / 2, box.y + 10); await pg.mouse.down();
+  await pg.mouse.move(box.x + box.width / 2 + px * 2, box.y + 10, { steps: 4 });
+  await pg.mouse.move(box.x + box.width / 2 + px * 3, box.y + 10, { steps: 4 });
+  await pg.screenshot({ path: 'testes/saida/linha-arrastando.png' });
+  await pg.mouse.up(); await pg.waitForTimeout(300);
+  const after = await pg.evaluate(id => window.__T.cards.get(id), before.id);
+  console.log('depois due', after.due_at, 'start', after.start_at, 'list', after.list_id, 'mudou:', before.due_at !== after.due_at);
+  const sel = t => `.lt-item[title^="${t.replace(/"/g, '\\"')}"]`;
+  // borda direita +4 dias
+  const b2 = await (await pg.$(sel(before.title))).boundingBox();
+  await pg.mouse.move(b2.x + b2.width - 3, b2.y + 12); await pg.mouse.down();
+  await pg.mouse.move(b2.x + b2.width - 3 + px * 4, b2.y + 12, { steps: 6 }); await pg.mouse.up(); await pg.waitForTimeout(300);
+  const a2 = await pg.evaluate(id => window.__T.cards.get(id), before.id);
+  console.log('borda dir: start', a2.start_at, 'due', a2.due_at);
+  // borda esquerda -3 dias
+  const b3 = await (await pg.$(sel(before.title))).boundingBox();
+  await pg.mouse.move(b3.x + 2, b3.y + 12); await pg.mouse.down();
+  await pg.mouse.move(b3.x + 2 - px * 3, b3.y + 12, { steps: 6 }); await pg.mouse.up(); await pg.waitForTimeout(300);
+  const a3 = await pg.evaluate(id => window.__T.cards.get(id), before.id);
+  console.log('borda esq: start', a3.start_at, 'due', a3.due_at);
+  await pg.screenshot({ path: 'testes/saida/linha-apos-bordas.png' });
+  // mover para outra lista (arrastar na vertical)
+  const b4 = await (await pg.$(sel(before.title))).boundingBox();
+  const lanes = await pg.$$eval('.lt-lane', ls => ls.map(l => { const r = l.getBoundingClientRect(); return { key: l.dataset.key, top: r.top, h: r.height }; }));
+  const cur = await pg.evaluate(id => 'l:' + window.__T.cards.get(id).list_id, before.id);
+  const tgt = lanes.find(l => l.key !== cur && l.top + l.h < 800 && l.top > b4.y + 30);
+  console.log('lane atual', cur, 'alvo', tgt && tgt.key);
+  await pg.mouse.move(b4.x + b4.width / 2, b4.y + 10); await pg.mouse.down();
+  await pg.mouse.move(b4.x + b4.width / 2, tgt.top + 12, { steps: 8 });
+  await pg.screenshot({ path: 'testes/saida/linha-lista.png' });
+  await pg.mouse.up(); await pg.waitForTimeout(300);
+  const a4 = await pg.evaluate(id => window.__T.cards.get(id), before.id);
+  console.log('lista depois', 'l:' + a4.list_id, 'mudou:', 'l:' + a4.list_id === tgt.key, 'due', a4.due_at);
+  // sem datas: arrastar um chip para a grade
+  const chips = await pg.$$('.lt-chip');
+  const cb = await chips[0].boundingBox(); const ctitle = await chips[0].getAttribute('title');
+  const sc = await pg.$eval('.lt-sc', e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+  await pg.mouse.move(cb.x + 30, cb.y + 12); await pg.mouse.down();
+  await pg.mouse.move(sc.x + 700, sc.y + 200, { steps: 10 });
+  await pg.screenshot({ path: 'testes/saida/linha-chip.png' });
+  await pg.mouse.up(); await pg.waitForTimeout(300);
+  const ch = await pg.evaluate(t => [...window.__T.cards.values()].find(c => c.title === t), ctitle);
+  console.log('chip', ctitle, 'start', ch.start_at, 'due', ch.due_at, 'chips agora', await pg.$$eval('.lt-chip', l => l.length));
+  // botao Hoje
+  await pg.evaluate(() => document.querySelector('.lt-sc').scrollTo({ left: 0, behavior: 'instant' }));
+  await pg.click('.lt-tools .bt'); await pg.waitForTimeout(1200);
+  const pos = await pg.evaluate(() => { const h = document.querySelector('.lt-hoje').getBoundingClientRect(), s = document.querySelector('.lt-sc').getBoundingClientRect(); return { hoje: h.x, centro: s.x + 190 + (s.width - 190) / 2 }; });
+  console.log('hoje x', pos.hoje, 'centro', pos.centro);
+  await pg.click('.lt-sem-h'); await pg.waitForTimeout(200); console.log('chips recolhido', await pg.$$eval('.lt-chip', l => l.length));
+  { const bxs = await pg.$$eval('.lt-item', els => els.map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; })); const v = bxs.find(b => b.x > 260 && b.x + b.w < 1400 && b.y > 120 && b.y < 700); await pg.mouse.click(v.x + Math.min(v.w, 40) / 2 + 5, v.y + 12); } await pg.waitForTimeout(200); console.log('hash', await pg.evaluate(() => location.hash));
+  await open('todos', 'linha-todos');
+  console.log('todos lanes', await pg.$$eval('.lt-lane', l => l.length), 'itens', await pg.$$eval('.lt-item', l => l.length), 'chips', await pg.$$eval('.lt-chip', l => l.length));
+  await pg.selectOption('.lt-ag select', 'lista'); await pg.waitForTimeout(300); await pg.screenshot({ path: 'testes/saida/linha-todos-lista.png' });
+  console.log('ERROS', errs.length ? errs : 'nenhum');
+  await br.close();
+})().catch(e => { console.error(e); process.exit(1); });

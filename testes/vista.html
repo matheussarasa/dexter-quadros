@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Teste de visao</title>
+<link rel="stylesheet" href="../web/css/app.css">
+<link rel="stylesheet" id="css-extra">
+<style>body{overflow:hidden}.casca{display:flex;flex-direction:column;height:100vh}.vista{flex:1;min-height:0;overflow:auto;background:#fff}</style>
+</head><body><div id="app"></div>
+<script type="module">
+// Uso: testes/vista.html?v=table&b=<boardId|todos>&css=tabela.css  (carrega web/js/views/<v>.js)
+import { html, render, PopLayer, DialogLayer, ToastLayer, toast } from '../web/js/ui.js';
+import { openDB } from '../web/js/db.js';
+import { loadInto, T, boardsOpen } from '../web/js/store.js';
+import { setDB, setMe, setToast } from '../web/js/actions.js';
+const q = new URLSearchParams(location.search);
+if (q.get('css')) document.getElementById('css-extra').href = '../web/css/' + q.get('css');
+const db = await openDB({}); setDB(db); setToast(toast);
+localStorage.removeItem('dq-local-db-v1'); loadInto(await db.loadAll());
+setMe('matheus');
+const mod = await import('../web/js/views/' + q.get('v') + '.js');
+const V = mod.default;
+const b = q.get('b') === 'todos' ? null : (T.boards.get(q.get('b')) || boardsOpen()[0]);
+window.__T = T;
+render(html`<div class="casca"><div class="vista"><${V} board=${b} /></div><${PopLayer}/><${DialogLayer}/><${ToastLayer}/></div>`, document.getElementById('app'));
+</script></body></html>

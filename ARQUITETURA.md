@@ -1,0 +1,24 @@
+# Dexter Quadros: arquitetura (contrato entre as partes)
+
+Site estático sem build (Preact + htm em `web/vendor/preact-htm.js`), dados no Supabase (ou modo local no navegador para teste). Tudo em português do Brasil, nunca travessão no texto da tela.
+
+## Arquivos do núcleo (não alterar sem combinar)
+- `web/js/db.js`: modos `supabase` e `local`, `TABLES`, `SESSION`.
+- `web/js/store.js`: `T.<tabela>` (Map id -> linha), `useStore()` (chamar no topo do componente para redesenhar quando dado muda), seletores: `profiles()`, `profile(id)`, `boardsAll()`, `boardsOpen()`, `listsOf(boardId)`, `cardsOfList(listId)`, `cardsOfBoard(boardId)`, `liveCards(boardId)` (não arquivados e em lista aberta), `labelsOf`, `fieldsOf`, `checklistsOf(cardId)`, `itemsOf(checklistId)`, `itemsOfCard`, `commentsOf`, `attachmentsOf`, `activityOfCard`, `activityOfBoard`, `automationsOf(boardId)`, `checkProgress(cardId)` -> {done,total}. Listas já vêm ordenadas por `pos`.
+- `web/js/actions.js`: única porta para alterar dados. Genéricos: `ins(t, linhas)`, `upd(t, id, patch)`, `del(t, ids)`, `uid()`, `now()`, `me()` (perfil atual), `log(type, {board_id, card_id, ...})`, `fire(evt)` e `hooks.event` (automação), `getDB()`. Cartão: `createCard(listId, title, extra, {index, top})`, `updateCard(id, patch, {silent})`, `moveCard(cardId, toListId, index)`, `copyCard(cardId, {toListId, index, title, keep})`, `deleteCard`, `toggleCardMember(cardId, profileId)`, `toggleCardLabel(cardId, labelId)`, `setCardField(cardId, fieldId, valor)`. Lista: `createList`, `updateList`, `moveList`, `archiveCardsOfList(listId)`, `moveAllCards(de, para)`, `sortList(listId, 'due'|'created'|'created_desc'|'title'|'number')`. Checklist: `addChecklist(cardId, title, copiarDeId)`, `addItem(checklistId, text, extra)`, `toggleItem`, `updateItem`, `deleteItem`. Comentário: `addComment(cardId, text)`.
+- `web/js/ui.js`: `html`, hooks do Preact (`useState`, `useEffect`, `useRef`, `useMemo`, `useCallback`, `useLayoutEffect`), `useUI()` (redesenha quando filtro/popover mudam), `Icon({n, s})` (nomes em `web/js/icons.js`), `Avatar({id|p, size})`, `Avatars({ids})`, `LabelPill({l, compact})`, `boardColor(board)`, `openPop(evento, ({close}) => conteúdo, {title, w})`, `closePop()`, `confirmBox(msg, {ok, danger})` -> Promise<bool>, `promptBox(msg, valor)` -> Promise<string|null>, `toast(msg, 'ok'|'erro')`, `openCard(id)`, `openBoard(id, visao)`, `go(caminho)`, datas: `fmtDate(iso, {time, year})`, `ago(iso)`, `dueState(card)` -> 'feito'|'atrasado'|'hoje'|'breve'|'futuro'|null, `DUE_TXT`, `toLocalInput(iso, comHora)`, `fromLocalInput(v)`, `MESES_LONGOS`, `DIAS` (dom..sáb), `sameDay(a,b)`, `normTxt`, `plural(n, um, varios)`, `download(nome, conteudo, tipo)`, `Md({text})`, `InlineEdit({value, onSave})`.
+- `web/js/filters.js`: `visibleCards(boardId)` (cartões vivos que passam no filtro; `null` = todos os projetos abertos), `getFilter`, `matchCard`, `FilterPanel`.
+- `web/js/consts.js`: `DEFAULT_PROFILES`, `BOARD_COLORS`, `LABEL_COLORS`, `labelStyle(cor)` (string de style para etiqueta), `textOn(hex)`, `ACT` (textos da atividade).
+- `web/css/app.css`: variáveis (`--azul #302D7D`, `--ciano #4DC1EE`, `--marinho #0D1F45`, `--ardosia`, `--nevoa`, `--linha`, `--gelo`, `--hover`, `--verde`, `--vermelho`, `--amarelo`, `--raio`, `--sombra`, `--sombra-pop`, `--fonte`, `--rotulo`) e classes prontas: `bt`, `bt-pri`, `bt-q`, `bt-sm`, `bt-perigo`, `bt.on`, `ib`, `in`, `in-p`, `rot` (rótulo Orbitron), `leg`, `etq`, `av`, `caixa`, `lin-cartao`, `vazio`, `qd`, `menu`, `op`, `linha-h`, `cresce`.
+
+## Visões
+Cada visão é um módulo em `web/js/views/` com `export default function XView({ board })`. `board` = linha do projeto, ou `null` na visão geral (todos os projetos abertos). A visão chama `useStore()` e `useUI()` no topo, pega os cartões com `visibleCards(board ? board.id : null)` e abre cartão com `openCard(id)`. Ela é desenhada dentro de `<div class="vista">` (flex:1, min-height:0, overflow:auto, fundo branco): cuida da própria rolagem. CSS próprio em `web/css/<arquivo>.css`, com prefixo de classe próprio.
+
+## Marca
+Só cores da paleta (as funcionais verde/vermelho/amarelo/laranja só para estado). Ubuntu no texto; Orbitron só em rótulo curto em caixa alta (classe `rot`). Ciano pouco. Cantos 10px, borda `--linha`, sem gradiente, sem emoji decorativo, sem travessão.
+
+## Tabelas
+Ver `supabase/schema.sql`. Datas em ISO UTC. `cards.members` = ids de perfil (`matheus`, `vinicius`, `gregor`, `lucas`). `cards.labels` = ids de etiqueta. `cards.fields` = {idCampo: valor}.
+
+## Testar
+`python -m http.server <porta>` na raiz do projeto e abrir `http://localhost:<porta>/web/`. Sem `config.js` com Supabase, roda no modo local com `web/dados-locais.json` (os quadros reais importados). Print: playwright-core em `_npm/node_modules` com `chromium.launch({ channel: 'chrome' })`.

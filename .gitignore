@@ -1,0 +1,6 @@
+dados-locais.json
+.env
+_npm/
+node_modules/
+importar/*.json
+testes/saida/

@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Teste de automação</title>
+<link rel="stylesheet" href="../web/css/app.css">
+<link rel="stylesheet" href="../web/css/automacao.css">
+<style>body{overflow:hidden}.casca{display:flex;flex-direction:column;height:100vh}.vista{flex:1;min-height:0;overflow:auto;background:#fff}</style>
+</head><body><div id="app"></div>
+<script type="module">
+// Uso: testes/automacao.html  (roda os testes no console, deixa o resultado em window.__RES e abre o painel)
+import { html, render, PopLayer, DialogLayer, ToastLayer, toast } from '../web/js/ui.js';
+import { openDB } from '../web/js/db.js';
+import { loadInto, T, listsOf, liveCards, labelsOf, commentsOf, checklistsOf, itemsOf, activityOfBoard, boardsOpen } from '../web/js/store.js';
+import { setDB, setMe, setToast, ins, upd, uid, moveCard, createCard, createList, updateList, toggleCardMember, toggleCardLabel, addChecklist, addItem, toggleItem, getDB } from '../web/js/actions.js';
+import { initAutomation, runClock, runCardButton, runBoardButton, describe, lastSlot } from '../web/js/automation.js';
+import AutomationPanel, { CardButtons, BoardButtons } from '../web/js/views/automation.js';
+
+const BOARD = '6b12f8bf9bea226f3401404a';
+const RES = []; window.__RES = RES;
+const check = (nome, ok, det = '') => { RES.push({ nome, ok: !!ok, det }); console.log(`[teste] ${ok ? 'OK  ' : 'FALHOU'} ${nome}${det ? ' | ' + det : ''}`); };
+
+const db = await openDB({}); setDB(db); setToast(toast);
+localStorage.removeItem('dq-local-db-v1'); loadInto(await db.loadAll());
+setMe('matheus');
+window.__T = T;
+initAutomation();
+
+let ordem = 0;
+const mk = (kind, name, trigger, actions, extra = {}) => { const a = { id: uid(), board_id: BOARD, kind, name, enabled: true, trigger, actions, state: {}, pos: ++ordem, last_run: null, ...extra }; ins('automations', a); return a; };
+const L = n => listsOf(BOARD).find(l => l.name === n);
+const feito = L('Feito'), melhorias = L('Melhorias'), andamento = L('Em andamento'), situacao = L('Situação');
+const etq = labelsOf(BOARD);
+const outroBoard = boardsOpen().find(b => b.id !== BOARD).id;
+const dia = 86400e3;
+
+// ---------- 1) regra: ao mover para Feito, marcar entrega como concluída ----------
+{
+  const c = createCard(melhorias.id, 'Teste 1: cartão a mover');
+  const r = mk('rule', 'Ao mover para Feito, marcar entrega como concluída', { type: 'card.move', list_id: feito.id }, [{ type: 'due_done', value: true }]);
+  mk('rule', 'Desligada (não deve rodar)', { type: 'card.move' }, [{ type: 'comment', text: 'nao deveria' }], { enabled: false });
+  mk('rule', 'Outro projeto (não deve rodar)', { type: 'card.move' }, [{ type: 'comment', text: 'nao deveria' }], { board_id: outroBoard });
+  mk('rule', 'Move para outra lista (não deve rodar)', { type: 'card.move', list_id: L('Falta para funcionar').id }, [{ type: 'comment', text: 'nao deveria' }]);
+  check('1a cartão começa sem entrega concluída', T.cards.get(c.id).due_done === false);
+  moveCard(c.id, feito.id);
+  const x = T.cards.get(c.id);
+  check('1b mover para Feito marcou due_done = true', x.due_done === true && !!x.done_at, `due_done=${x.due_done}`);
+  check('1c regra desligada, de outro projeto e de outra lista não rodaram', commentsOf(c.id).length === 0, `comentários=${commentsOf(c.id).length}`);
+  const logs = activityOfBoard(BOARD).filter(a => a.type === 'automation.run' && a.card_id === c.id);
+  check('1d log automation.run gravado (uma vez, com nome e título)', logs.length === 1 && logs[0].data.name === r.name && logs[0].data.card_title === x.title, `logs=${logs.length}`);
+  moveCard(c.id, melhorias.id); moveCard(c.id, feito.id);
+  check('1e mover de novo não duplica o efeito', T.cards.get(c.id).due_done === true);
+}
+
+// ---------- 1b) demais gatilhos e ações de cartão ----------
+{
+  mk('rule', 'Ao criar em Melhorias, adicionar quem criou e etiqueta', { type: 'card.create', list_id: melhorias.id }, [{ type: 'add_member', member: 'actor' }, { type: 'add_label', label_id: etq[2].id }]);
+  const c = createCard(melhorias.id, 'Teste 1b: criado em Melhorias');
+  check('1f card.create: membro quem criou + etiqueta', (T.cards.get(c.id).members || []).join() === 'matheus' && T.cards.get(c.id).labels.includes(etq[2].id), JSON.stringify([T.cards.get(c.id).members, T.cards.get(c.id).labels.length]));
+  const c0 = createCard(situacao.id, 'Teste 1b: criado em Situação');
+  check('1g card.create com list_id: outra lista não dispara', (T.cards.get(c0.id).members || []).length === 0);
+
+  mk('rule', 'Lucas entrou: checklist, comentário e entrega', { type: 'card.member_add', member: 'lucas' }, [
+    { type: 'add_checklist', title: 'Passos', items: ['Ler', 'Fazer', ''] }, { type: 'comment', text: 'Lucas entrou' }, { type: 'set_due', days: 2, hour: 10 }]);
+  toggleCardMember(c.id, 'lucas');
+  const cl = checklistsOf(c.id).find(x => x.title === 'Passos');
+  const cm = commentsOf(c.id);
+  const d = new Date(T.cards.get(c.id).due_at);
+  const alvo = new Date(); alvo.setDate(alvo.getDate() + 2);
+  check('1h member_add: checklist com 2 itens', cl && itemsOf(cl.id).length === 2, `itens=${cl ? itemsOf(cl.id).length : '-'}`);
+  check('1i comentário com prefixo "Automação: " e autor Matheus', cm.length === 1 && cm[0].text === 'Automação: Lucas entrou' && cm[0].author === 'matheus', cm[0]?.text);
+  check('1j set_due: daqui a 2 dias às 10:00', d.toDateString() === alvo.toDateString() && d.getHours() === 10, d.toString());
+  toggleCardMember(c.id, 'vinicius');
+  check('1k membro diferente não dispara', commentsOf(c.id).length === 1);
+
+  mk('rule', 'Etiqueta Urgente: sobe para Em andamento', { type: 'card.label_add', label_id: etq[4].id }, [{ type: 'move_to', list_id: andamento.id, where: 'top' }]);
+  toggleCardLabel(c.id, etq[4].id);
+  check('1l label_add: moveu para Em andamento', T.cards.get(c.id).list_id === andamento.id);
+
+  mk('rule', 'Todas as checklists prontas: vai para Feito', { type: 'checklist.done', all: true }, [{ type: 'move_to', list_id: feito.id, where: 'top' }, { type: 'remove_member', member: 'lucas' }]);
+  const k = createCard(situacao.id, 'Teste 1b: checklists', { members: ['lucas'] });
+  const a1 = addChecklist(k.id, 'A'), i1 = addItem(a1.id, 'um');
+  const a2 = addChecklist(k.id, 'B'), i2 = addItem(a2.id, 'dois');
+  toggleItem(i1.id);
+  check('1m checklist.done (todas): ainda falta a B, não moveu', T.cards.get(k.id).list_id === situacao.id);
+  toggleItem(i2.id);
+  const kk = T.cards.get(k.id);
+  check('1n checklist.done (todas): moveu para Feito e removeu Lucas', kk.list_id === feito.id && !(kk.members || []).includes('lucas'), `lista=${T.lists.get(kk.list_id).name} membros=${kk.members}`);
+}
+
+// ---------- 2) agendado diário que cria cartão ----------
+const rotina = () => liveCards(BOARD).filter(c => c.title.startsWith('Rotina diária')).length;
+{
+  const hoje = new Date().toLocaleDateString('pt-BR');
+  const s = mk('schedule', 'Rotina diária', { every: 'day', hour: 0 }, [{ type: 'create_card', list_id: situacao.id, title: 'Rotina diária {data}', members: ['lucas'], labels: [etq[0].id], due_days: 1 }]);
+  const antes = rotina();
+  await runClock(); await runClock();
+  const slot = lastSlot(s.trigger);
+  check('2a agendado criou 1 cartão mesmo com o relógio chamado 2 vezes', rotina() === antes + 1, `antes=${antes} depois=${rotina()}`);
+  const novo = liveCards(BOARD).find(c => c.title === 'Rotina diária ' + hoje);
+  check('2b cartão com data no título, membro, etiqueta e entrega', novo && novo.members.includes('lucas') && novo.labels.includes(etq[0].id) && !!novo.due_at, novo?.title);
+  check('2c last_run gravado com o horário previsto', new Date(T.automations.get(s.id).last_run).getTime() === slot.getTime(), T.automations.get(s.id).last_run);
+  await Promise.all([runClock(), runClock()]);
+  check('2d chamadas simultâneas também não duplicam', rotina() === antes + 1);
+  upd('automations', s.id, { last_run: new Date(slot.getTime() - dia).toISOString() });
+  await runClock();
+  check('2e no horário seguinte (last_run de ontem) roda de novo', rotina() === antes + 2, `depois=${rotina()}`);
+  // cálculo do horário previsto (segunda-feira, 21/12/2026)
+  const seg10 = new Date(2026, 11, 21, 10), seg8 = new Date(2026, 11, 21, 8), meio = new Date(2026, 11, 15, 12);
+  const eq = (a, b) => a.getTime() === b.getTime();
+  check('2f slot semanal (seg 10h, ref segunda 9h) = hoje 09:00', eq(lastSlot({ every: 'week', weekday: 1, hour: 9 }, seg10), new Date(2026, 11, 21, 9)));
+  check('2g slot semanal antes da hora = segunda anterior', eq(lastSlot({ every: 'week', weekday: 1, hour: 9 }, seg8), new Date(2026, 11, 14, 9)));
+  check('2h slot mensal dia 31 em dezembro, ref dia 15 = 30/11', eq(lastSlot({ every: 'month', monthday: 31, hour: 9 }, meio), new Date(2026, 10, 30, 9)));
+  check('2i slot diário antes da hora = ontem', eq(lastSlot({ every: 'day', hour: 9 }, seg8), new Date(2026, 11, 20, 9)));
+
+  // reserva no modo supabase (cliente falso): só roda se a reserva devolver 1 linha
+  const real = getDB(); const calls = []; let linhas = 0;
+  const fake = { from: t => ({
+    update: p => ({ eq: (c, v) => ({ or: f => ({ select: async () => { calls.push({ t, p, c, v, f }); return { data: linhas ? [{ id: v }] : [], error: null }; } }) }) }),
+    select: () => ({ eq: () => ({ single: async () => ({ error: { message: 'falso' } }) }) }),
+  }) };
+  setDB({ ...real, mode: 'supabase', client: fake });
+  const s2 = mk('schedule', 'Reserva', { every: 'day', hour: 0 }, [{ type: 'create_card', list_id: situacao.id, title: 'Reserva teste' }]);
+  const nRes = () => liveCards(BOARD).filter(c => c.title === 'Reserva teste').length;
+  linhas = 0; await runClock();
+  check('2j reserva negada (0 linhas): não roda', nRes() === 0 && calls.length === 1 && calls[0].t === 'automations' && calls[0].f.startsWith('last_run.is.null,last_run.lt.') && calls[0].c === 'id', JSON.stringify(calls[0]));
+  upd('automations', s2.id, { last_run: null }); linhas = 1; await runClock();
+  check('2k reserva aceita (1 linha): roda uma vez', nRes() === 1 && calls.length === 2 && calls[1].p.last_run === lastSlot(s2.trigger).toISOString(), `n=${nRes()} chamadas=${calls.length}`);
+  await runClock();
+  check('2l depois de reservada não tenta de novo', nRes() === 1 && calls.length === 2);
+  setDB(real);
+}
+
+// ---------- 3) comandos de data ----------
+{
+  const comentarios = id => commentsOf(id).filter(c => c.text.startsWith('Automação: ')).length;
+  const mkc = (t, dd, extra = {}) => createCard(situacao.id, t, { due_at: new Date(Date.now() + dd * dia).toISOString(), ...extra });
+  const atras3 = mkc('Teste 3: vencido há 3 dias', -3), atras1 = mkc('Teste 3: vencido há 1 dia', -1), prox2 = mkc('Teste 3: vence em 2 dias', 2), longe = mkc('Teste 3: vence em 9 dias', 9), pronto = mkc('Teste 3: vencido e concluído', -5, { due_done: true });
+  const dep = mk('due', 'Vencido há 2 dias ou mais', { when: 'after', days: 2 }, [{ type: 'comment', text: 'vencido' }, { type: 'add_label', label_id: etq[4].id }]);
+  const ant = mk('due', 'Faltando 3 dias ou menos', { when: 'before', days: 3 }, [{ type: 'comment', text: 'perto' }]);
+  await runClock(); await runClock();
+  check('3a "depois": vencido há 3 dias foi tratado 1 vez (comentário e etiqueta)', comentarios(atras3.id) === 1 && T.cards.get(atras3.id).labels.includes(etq[4].id), `comentários=${comentarios(atras3.id)}`);
+  check('3b "depois": vencido há 1 dia, futuro e concluído não foram tratados', comentarios(atras1.id) === 0 && comentarios(longe.id) === 0 && comentarios(pronto.id) === 0);
+  check('3c "antes": vence em 2 dias foi tratado 1 vez', comentarios(prox2.id) === 1, `comentários=${comentarios(prox2.id)}`);
+  check('3d "antes": vencido e distante não foram tratados por ele', comentarios(atras3.id) === 1 && comentarios(longe.id) === 0);
+  const fe = T.automations.get(dep.id).state.feitos;
+  check('3e state.feitos guarda cartão|due_at', fe.length === 1 && fe[0] === atras3.id + '|' + T.cards.get(atras3.id).due_at, JSON.stringify(fe));
+  upd('cards', atras3.id, { due_at: new Date(Date.now() - 4 * dia).toISOString() });
+  await runClock();
+  check('3f mudou a data de entrega: trata de novo (nova chave)', comentarios(atras3.id) === 2, `comentários=${comentarios(atras3.id)}`);
+}
+
+// ---------- 4) botão de cartão ----------
+{
+  const c = createCard(situacao.id, 'Teste 4: botão', { labels: [etq[1].id], due_at: new Date(Date.now() + dia).toISOString() });
+  toggleCardMember(c.id, 'gregor');
+  const b = mk('card_button', 'Enviar para revisão', {}, [
+    { type: 'add_label', label_id: etq[3].id }, { type: 'remove_label', label_id: etq[1].id }, { type: 'add_member', member: 'actor' }, { type: 'remove_member', member: 'gregor' },
+    { type: 'add_checklist', title: 'Revisão', items: ['Conferir', 'Aprovar'] }, { type: 'comment', text: 'Pedido de revisão' },
+    { type: 'copy_to', list_id: melhorias.id }, { type: 'move_to', list_id: andamento.id, where: 'top' }, { type: 'clear_due' }]);
+  const nCopias = () => liveCards(BOARD).filter(x => x.title === 'Teste 4: botão').length;
+  const ok = runCardButton(b, c.id);
+  const x = T.cards.get(c.id);
+  check('4a botão de cartão: etiquetas, membros e entrega', ok && x.labels.includes(etq[3].id) && !x.labels.includes(etq[1].id) && x.members.join() === 'matheus' && x.due_at === null, JSON.stringify([x.labels.length, x.members, x.due_at]));
+  check('4b botão de cartão: checklist, comentário, cópia e movimento', checklistsOf(c.id).some(k => k.title === 'Revisão' && itemsOf(k.id).length === 2) && commentsOf(c.id).length === 1 && nCopias() === 2 && x.list_id === andamento.id, `cópias=${nCopias()} lista=${T.lists.get(x.list_id).name}`);
+  const logs = activityOfBoard(BOARD).filter(a => a.type === 'automation.run' && a.card_id === c.id && a.data.name === b.name);
+  check('4c botão de cartão gravou log', logs.length === 1);
+  const arq = mk('card_button', 'Arquivar', {}, [{ type: 'archive' }]);
+  runCardButton(arq, c.id);
+  check('4d ação archive', T.cards.get(c.id).closed === true);
+}
+
+// ---------- 5) botão do projeto ----------
+{
+  const A = createList(BOARD, 'Teste 5 origem'), B = createList(BOARD, 'Teste 5 destino');
+  const a1 = createCard(A.id, 'zeta'), a2 = createCard(A.id, 'alfa'), a3 = createCard(A.id, 'meio');
+  const bt = mk('board_button', 'Limpar teste', {}, [{ type: 'sort_list', list_id: A.id, by: 'title' }, { type: 'move_list_cards', from_list_id: A.id, to_list_id: B.id },
+    { type: 'create_card', list_id: A.id, title: 'Criado pelo botão', members: ['vinicius'], due_days: 3 }]);
+  runBoardButton(bt);
+  const emB = liveCards(BOARD).filter(c => c.list_id === B.id).sort((x, y) => x.pos - y.pos).map(c => c.title).join(',');
+  const emA = liveCards(BOARD).filter(c => c.list_id === A.id);
+  check('5a botão do projeto: ordenou e moveu os cartões', emB === 'alfa,meio,zeta', emB);
+  check('5b botão do projeto: criou cartão com membro e entrega', emA.length === 1 && emA[0].members.includes('vinicius') && !!emA[0].due_at, emA[0]?.title);
+  const bt2 = mk('board_button', 'Arquivar destino', {}, [{ type: 'archive_list_cards', list_id: B.id }]);
+  runBoardButton(bt2);
+  check('5c arquivar cartões da lista', liveCards(BOARD).filter(c => c.list_id === B.id).length === 0);
+  updateList(A.id, { closed: true }); updateList(B.id, { closed: true }); // sai da frente para o print
+  check('5d log de projeto gravado', activityOfBoard(BOARD).filter(a => a.type === 'automation.run' && a.data.name === bt.name).length === 1);
+}
+
+// ---------- 6) texto ----------
+{
+  const t = describe({ kind: 'rule', trigger: { type: 'card.move', list_id: feito.id }, actions: [{ type: 'due_done', value: true }, { type: 'remove_member', member: 'lucas' }] });
+  check('6a describe da regra', t === 'Quando um cartão for movido para Feito: marcar a entrega como concluída e remover Lucas', t);
+  const s = describe({ kind: 'schedule', trigger: { every: 'week', weekday: 1, hour: 9 }, actions: [{ type: 'create_card', list_id: situacao.id, title: 'Revisão' }] });
+  check('6b describe do agendado', s === 'Toda segunda-feira às 09:00: criar o cartão "Revisão" em Situação', s);
+}
+
+// ---------- painel para print ----------
+window.__BOARD = BOARD;
+const board = T.boards.get(BOARD);
+const demo = T.cards.get(liveCards(BOARD).find(c => c.title === 'Teste 1b: criado em Situação').id);
+mk('card_button', 'Concluir e arquivar', {}, [{ type: 'due_done', value: true }, { type: 'archive' }]);
+mk('board_button', 'Arquivar concluídos', {}, [{ type: 'archive_list_cards', list_id: feito.id }]);
+mk('schedule', 'Revisão semanal', { every: 'week', weekday: 1, hour: 9 }, [{ type: 'create_card', list_id: situacao.id, title: 'Revisão semanal {data}', members: ['matheus'] }], { last_run: lastSlot({ every: 'week', weekday: 1, hour: 9 }).toISOString() });
+const falhas = RES.filter(r => !r.ok);
+console.log(`[teste] RESUMO ${RES.length - falhas.length}/${RES.length} ok`);
+window.__FIM = true;
+render(html`<div class="casca">
+  <div class="bhead" style="--cor:#302D7D"><span class="titulo">${board.name}</span><span class="dir" style="margin-right:540px"><${BoardButtons} board=${board} /></span></div>
+  <div class="vista" style="padding:20px"><div class="lateral" style="width:196px"><span class="rot">Ações</span><button class="bt">Membros</button><button class="bt">Etiquetas</button><${CardButtons} card=${demo} /></div></div>
+  <${AutomationPanel} board=${board} onClose=${() => {}} /><${PopLayer}/><${DialogLayer}/><${ToastLayer}/></div>`, document.getElementById('app'));
+</script></body></html>
