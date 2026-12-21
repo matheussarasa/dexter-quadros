@@ -1,0 +1,68 @@
+/* Painel (prefixo .pn-). Usa as variaveis de app.css; graficos em SVG sem biblioteca. */
+.pn{max-width:1280px;margin:0 auto;padding:20px 24px 40px}
+.pn-filtro{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;padding:8px 8px 8px 14px;border:1px solid var(--linha);border-left:3px solid var(--ciano);border-radius:var(--raio);background:var(--ciano-claro);color:var(--marinho);font-size:13px}
+
+/* numeros do topo */
+.pn-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.pn-kpi{position:relative;display:block;width:100%;padding:16px 16px 14px 20px;text-align:left;overflow:hidden}
+.pn-kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,var(--azul))}
+button.pn-kpi{cursor:pointer;font:inherit}
+button.pn-kpi:hover{border-color:#C9D2E0;background:var(--gelo)}
+.pn-num{display:block;font:700 36px/1.1 var(--fonte);color:var(--marinho);margin-bottom:8px}
+.pn-kpi .rot{margin:0}
+
+/* blocos */
+.pn-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.pn-bloco{min-width:0;padding:16px 18px 14px}
+.pn-bloco h2{margin-bottom:12px}
+.pn-largo{grid-column:1/-1}
+.pn-nota{margin:-6px 0 8px}
+.pn-graf{width:100%;min-height:24px}
+.pn-svg{display:block;max-width:100%;overflow:visible}
+.pn-svg text{font-family:var(--fonte)}
+.pn-rot{font-size:12px;fill:var(--ardosia)}
+.pn-eixo{font-size:12px;fill:var(--ardosia)}
+.pn-eixo.atual{fill:var(--marinho);font-weight:700}
+.pn-val{font-size:12px;font-weight:500;fill:var(--marinho)}
+.pn-ini{font-size:10px;font-weight:700}
+.pn-tot{font-size:30px;font-weight:700;fill:var(--marinho)}
+.pn-gr{stroke:var(--linha);stroke-width:1}
+.pn-base{stroke:#CBD5E1;stroke-width:1}
+.pn-hit{fill:transparent}
+.pn-lin.clic{cursor:pointer;outline:none}
+.pn-lin.clic:hover .pn-hit,.pn-lin.clic:focus-visible .pn-hit{fill:var(--hover)}
+.pn-lin.clic:hover .pn-rot,.pn-lin.clic:focus-visible .pn-rot{fill:var(--marinho)}
+
+/* rosca */
+.pn-rosca{display:flex;align-items:center;flex-wrap:wrap;gap:12px 32px;padding:4px 0 2px}
+.pn-seg{transition:stroke-width .12s}
+.pn-seg.clic{cursor:pointer}
+.pn-seg.clic:hover{stroke-width:31}
+.pn-leg{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;min-width:230px}
+.pn-leg li{display:grid;grid-template-columns:12px 1fr auto 40px;align-items:center;gap:10px;height:32px;padding:0 8px;border-radius:7px;color:var(--ardosia);font-size:13px}
+.pn-leg li.clic{cursor:pointer}
+.pn-leg li.clic:hover{background:var(--hover)}
+.pn-leg li i{width:12px;height:12px;border-radius:3px}
+.pn-leg li b{color:var(--marinho);font-weight:700;text-align:right}
+.pn-leg li .leg{text-align:right}
+
+/* quem faz o que */
+.pn-tab-w{overflow:auto}
+.pn-tab{width:100%;border-collapse:collapse;font-size:13px}
+.pn-tab th,.pn-tab td{padding:8px 10px;border-bottom:1px solid var(--linha);text-align:center;white-space:nowrap}
+.pn-tab thead th{font:500 10.5px/1.2 var(--rotulo);text-transform:uppercase;letter-spacing:.1em;color:var(--azul);border-bottom:1px solid #CBD5E1}
+.pn-tab tbody th,.pn-tab tfoot th{text-align:left;color:var(--marinho);font-weight:500}
+.pn-tab thead th:first-child{text-align:left}
+.pn-pe{display:inline-flex;align-items:center;gap:6px;font:500 12px/1 var(--fonte);text-transform:none;letter-spacing:0;color:var(--marinho)}
+.pn-proj{display:inline-flex;align-items:center;gap:8px;padding:0;border:0;background:none;color:var(--marinho);font:inherit;font-weight:500;cursor:pointer}
+.pn-proj:hover{color:var(--azul);text-decoration:underline}
+.pn-cel{min-width:38px;height:28px;padding:0 8px;border:1px solid transparent;border-radius:7px;background:var(--azul-claro);color:var(--azul);font:700 13px/1 var(--fonte);cursor:pointer}
+.pn-cel:hover{border-color:var(--azul)}
+.pn-zero{color:var(--nevoa)}
+.pn-tt{color:var(--marinho);font-weight:700}
+.pn-tab tfoot th,.pn-tab tfoot td{border-bottom:0;border-top:1px solid #CBD5E1}
+
+@media (max-width:900px){
+  .pn-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pn-grade{grid-template-columns:minmax(0,1fr)}
+}
