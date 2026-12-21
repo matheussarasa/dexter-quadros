@@ -9,7 +9,8 @@ import { BoardPage, LazyView, CardFront } from './board.js';
 import { CardModal, ActivityItem } from './card.js';
 import { FilterPanel, getFilter, filterActive, filterCount, clearFilter } from './filters.js';
 
-const cfg = window.DQ_CONFIG || {};
+// ?local na URL = modo local (teste sem mexer no banco)
+const cfg = new URLSearchParams(location.search).has('local') ? {} : (window.DQ_CONFIG || {});
 let dbMode = 'local';
 let conn = 'conectando';
 
@@ -33,6 +34,11 @@ async function boot() {
       if (document.hidden) hidden = Date.now();
       else if (hidden && Date.now() - hidden > 5 * 60e3 && db.mode === 'supabase') { try { loadInto(await db.loadAll()); } catch (e) { console.warn(e); } }
     });
+    // garantia: a cada 3 min, com a aba visivel e nada pendente, relê tudo (pega evento de tempo real perdido)
+    if (db.mode === 'supabase') setInterval(async () => {
+      if (document.hidden || A.saving.count || document.querySelector('.arrastando,.sortable-fallback')) return;
+      try { loadInto(await db.loadAll()); } catch (e) { console.warn('ressincronizar', e); }
+    }, 180e3);
     import('./automation.js').then(m => m.initAutomation && m.initAutomation()).catch(e => console.warn('automação indisponível', e));
     render(html`<${App} />`, root);
   } catch (e) {
@@ -112,7 +118,7 @@ function Sidebar({ route, boardId, onClose }) {
   const bItem = b => {
     const st = (b.starred_by || []).includes(me);
     return html`<a key=${b.id} class=${'side-item' + (b.id === boardId ? ' ativo' : '')} href=${'#/b/' + b.id}>
-      <span class="qd" style=${`background:${boardColor(b)}`}></span><span class="nome">${b.name}</span>
+      <span class="qd" style=${`background:${boardColor(b)}`}></span><span class="nome">${b.name}</span>${b.prefs?.prioridade ? html`<span class="prio-mini" title="Prioridade total">P</span>` : null}
       <button class=${'ib estrela' + (st ? ' on' : '')} style="width:24px;height:24px" title=${st ? 'Tirar dos favoritos' : 'Favoritar'} onClick=${e => { e.preventDefault(); e.stopPropagation(); A.toggleStar(b.id); }}><${Icon} n="star" s=${14} /></button></a>`;
   };
   return html`<aside class="side">
@@ -323,7 +329,7 @@ function stats(boardId) {
 function Home() {
   useStore();
   const me = A.me(), p = profile(me);
-  const boards = boardsOpen();
+  const boards = [...boardsOpen()].sort((a, b) => (b.prefs?.prioridade ? 1 : 0) - (a.prefs?.prioridade ? 1 : 0));
   const mine = boards.flatMap(b => liveCards(b.id)).filter(c => (c.members || []).includes(me) && !c.due_done);
   const urgent = mine.filter(c => c.due_at).sort((a, b) => a.due_at.localeCompare(b.due_at)).slice(0, 8);
   const recent = [...T.activity.values()].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 14);
@@ -333,7 +339,7 @@ function Home() {
       <span class="leg">${plural(mine.length, 'cartão aberto', 'cartões abertos')} com você</span></${Cab}>
     <div class="grade-proj">
       ${boards.map(b => { const s = stats(b.id); const pct = s.total ? Math.round(s.done / s.total * 100) : 0; return html`<a class="proj" key=${b.id} href=${'#/b/' + b.id} style=${`--cor:${boardColor(b)}`}>
-        <div class="linha-h"><h3 class="cresce">${b.name}</h3>${b.owner ? html`<${Avatar} id=${b.owner} size=${24} />` : null}</div>
+        ${b.prefs?.prioridade ? html`<span class="prio">Prioridade total</span>` : null}<div class="linha-h"><h3 class="cresce">${b.name}</h3>${b.owner ? html`<${Avatar} id=${b.owner} size=${24} />` : null}</div>
         <div class="barra"><i style=${`width:${pct}%`}></i></div>
         <div class="nums"><span><b>${s.total}</b> cartões</span><span><b>${pct}%</b> feito</span>${s.late ? html`<span style="color:var(--vermelho)"><b style="color:inherit">${s.late}</b> atrasados</span>` : null}</div></a>`; })}
       <button class="proj novo" onClick=${e => openPop(e, NovoProjeto, { title: 'Novo projeto', w: 340 })}><${Icon} n="plus" /> Novo projeto</button>

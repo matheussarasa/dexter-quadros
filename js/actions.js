@@ -116,7 +116,11 @@ export function toggleWatch(table, id) {
   const s = new Set(r.watchers || []); s.has(m) ? s.delete(m) : s.add(m);
   upd(table, id, { watchers: [...s] });
 }
-export function deleteBoard(id) { if (!isGestor()) { toastFn('Só o Sócio Gestor exclui projeto de vez. Arquive.', 'erro'); return; } del('boards', id); }
+export function deleteBoard(id) {
+  if (!isGestor()) { toastFn('Só o Sócio Gestor exclui projeto de vez. Arquive.', 'erro'); return; }
+  for (const a of T.attachments.values()) if (a.board_id === id && a.path) db.removeFile(a.path).catch(() => {});
+  del('boards', id);
+}
 
 // Copia um projeto inteiro (listas, etiquetas, campos, automacoes e, se pedir, cartoes com checklists)
 export function copyBoard(boardId, { name, keepCards = true, asTemplate = false } = {}) {
