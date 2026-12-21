@@ -119,6 +119,7 @@ export function toggleWatch(table, id) {
 export function deleteBoard(id) {
   if (!isGestor()) { toastFn('Só o Sócio Gestor exclui projeto de vez. Arquive.', 'erro'); return; }
   for (const a of T.attachments.values()) if (a.board_id === id && a.path) db.removeFile(a.path).catch(() => {});
+  del('activity', [...T.activity.values()].filter(a => a.board_id === id).map(a => a.id));
   del('boards', id);
 }
 
