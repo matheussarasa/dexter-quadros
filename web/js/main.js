@@ -217,7 +217,7 @@ function notifications() {
   const myCards = new Set([...T.cards.values()].filter(c => (c.members || []).includes(me) || (c.watchers || []).includes(me)).map(c => c.id));
   const myBoards = new Set(boardsAll().filter(b => (b.watchers || []).includes(me)).map(b => b.id));
   for (const a of T.activity.values()) {
-    if (a.actor === me) continue;
+    if (a.actor === me || !T.boards.has(a.board_id)) continue;
     const ment = (a.data?.mentions || []).includes(me);
     const added = a.type === 'card.member_add' && a.data?.member === me;
     if (ment || added || (a.card_id && myCards.has(a.card_id)) || myBoards.has(a.board_id)) out.push({ at: a.created_at, a, ment, added });
@@ -332,7 +332,7 @@ function Home() {
   const boards = [...boardsOpen()].sort((a, b) => (b.prefs?.prioridade ? 1 : 0) - (a.prefs?.prioridade ? 1 : 0));
   const mine = boards.flatMap(b => liveCards(b.id)).filter(c => (c.members || []).includes(me) && !c.due_done);
   const urgent = mine.filter(c => c.due_at).sort((a, b) => a.due_at.localeCompare(b.due_at)).slice(0, 8);
-  const recent = [...T.activity.values()].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 14);
+  const recent = [...T.activity.values()].filter(a => T.boards.has(a.board_id)).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 14);
   const h = new Date().getHours();
   return html`<div class="pagina">
     <${Cab} n="01" rot="Início" titulo=${`${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, ${p.name}`}>
