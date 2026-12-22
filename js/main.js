@@ -79,8 +79,14 @@ function Shell({ route }) {
     boardId = c ? c.board_id : null;
     view = boardId ? localStorage.getItem('dq-visao-' + boardId) || 'quadro' : null;
   } else if (parts[0] === 'b' && parts[1]) { boardId = parts[1]; view = parts[2] || localStorage.getItem('dq-visao-' + boardId) || 'quadro'; }
+  // cartao aberto a partir de Entregas fica por cima dela: ao fechar, a pagina volta com os mesmos filtros
+  const origem = useRef(null);
+  if (parts[0] === 'entregas') origem.current = route.raw; else if (!cardId) origem.current = null;
+  const deEntregas = cardId ? origem.current : null;
+  if (deEntregas) boardId = null;
   const board = boardId ? T.boards.get(boardId) : null;
-  if (board) page = html`<${BoardPage} key=${board.id} board=${board} view=${view} />`;
+  if (deEntregas) page = html`<${LazyView} key=${deEntregas} name="entregas" board=${null} />`;
+  else if (board) page = html`<${BoardPage} key=${board.id} board=${board} view=${view} />`;
   else if (boardId) page = html`<div class="vazio">Projeto não encontrado. <a href="#/">Voltar ao início</a></div>`;
   else if (parts[0] === 'meus') page = html`<${Mine} key=${route.q.get('p') || ''} inicial=${route.q.get('p')} />`;
   else if (parts[0] === 'equipe') page = html`<${Team} />`;
@@ -104,7 +110,7 @@ function Shell({ route }) {
       <${Topbar} onMenu=${() => setMob(!mob)} />
       <div class="conteudo" style=${board ? 'display:flex;flex-direction:column;overflow:hidden' : ''}>${page}</div>
     </div>
-    ${cardId ? html`<${CardModal} key=${cardId} cardId=${cardId} onClose=${() => go(boardId ? '/b/' + boardId + '/' + (view || 'quadro') : '/')} />` : null}
+    ${cardId ? html`<${CardModal} key=${cardId} cardId=${cardId} onClose=${() => go(deEntregas ? deEntregas : boardId ? '/b/' + boardId + '/' + (view || 'quadro') : '/')} />` : null}
     <${PopLayer} /><${DialogLayer} /><${ToastLayer} />
   </div>`;
 }

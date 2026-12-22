@@ -37,4 +37,30 @@
 .en-tab .n{text-align:right}
 .en-st{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;white-space:nowrap}
 .en-st.ok{color:var(--verde)}.en-st.atraso{color:var(--vermelho)}.en-st.sem{color:var(--ardosia)}
+/* nas maos de cada um e conta por projeto */
+.en-maos-cx,.en-proj{margin-bottom:14px}
+.en-maos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;align-items:start}
+.en-mao{display:flex;flex-direction:column;gap:8px;min-width:0;padding:12px;border-radius:var(--raio);background:var(--lista)}
+.en-mao header{display:flex;align-items:center;gap:9px}
+.en-mao header b{display:block;color:var(--marinho);line-height:1.2}
+.en-mao header .leg,.en-semdono .leg{color:var(--ardosia)}
+.en-mao-l{display:flex;flex-direction:column;gap:8px}
+.en-maos.so .en-mao-l,.en-semdono .en-mao-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.en-faz{display:flex;flex-direction:column;gap:5px;width:100%;padding:9px 11px;border:1px solid var(--linha);border-radius:8px;background:#fff;text-align:left;cursor:pointer;box-shadow:var(--sombra)}
+.en-faz:hover{border-color:var(--azul)}
+.en-faz.late{border-left:3px solid var(--vermelho)}
+.en-faz-p{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ardosia)}
+.en-faz-t{color:var(--marinho);font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+.en-faz-r{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px;color:var(--ardosia)}
+.en-faz-j{display:inline-flex;align-items:center;gap:5px;margin-left:auto}
+.en-mais{align-self:flex-start;padding:2px 0;border:0;background:none;color:var(--azul);font-size:13px;font-weight:500;cursor:pointer}
+.en-mais:hover{text-decoration:underline}
+.en-semdono{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--linha)}
+.en-rola{overflow-x:auto}
+.en-proj .en-tab td.f{color:var(--azul);font-weight:700}
+.en-proj .en-tab td.t{white-space:nowrap}
+.en-proj .en-tab tr.on td{background:var(--azul-claro)}
+.en-proj tfoot tr{cursor:default}
+.en-proj tfoot td{border-bottom:0;font-weight:700;color:var(--marinho)}
+.en-prog{display:grid;grid-template-columns:minmax(60px,1fr) 62px;align-items:center;gap:10px;white-space:nowrap}
 @media (max-width:900px){.en-numeros{grid-template-columns:1fr 1fr}.en-graficos{grid-template-columns:1fr}}
