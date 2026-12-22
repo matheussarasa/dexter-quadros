@@ -1,4 +1,4 @@
-// Motor de automacao (equivalente ao Butler do Trello Premium). Sem interface.
+// Motor de automacao. Sem interface.
 // Roda so no navegador de quem fez a acao (e onde o fire acontece), entao nao ha execucao dupla das regras.
 // Agendados reservam o horario no banco antes de rodar; comandos de data guardam o que ja fizeram em state.feitos.
 import { T, setLocal, bump, liveCards, checkProgress, automationsOf, profile } from './store.js';

@@ -284,7 +284,6 @@ export function BoardMenu({ board, onClose }) {
       <option value="">Ninguém</option>${profiles().map(p => html`<option value=${p.id}>${p.name} (${p.role})</option>`)}</select>
     <label class="rot">Descrição</label>
     <${DescEditor} value=${board.description} onSave=${v => A.updateBoard(board.id, { description: v })} />
-    ${board.trello_url ? html`<p class="leg" style="margin-top:14px">Importado do Trello: <a href=${board.trello_url} target="_blank" rel="noopener">quadro original</a></p>` : null}
   </div>`;
   else if (pg === 'ativ') body = html`<div>${activityOfBoard(board.id).slice(0, 300).map(a => html`<${ActivityItem} key=${a.id} a=${a} showCard />`)}${!activityOfBoard(board.id).length ? html`<p class="vazio">Sem atividade ainda.</p>` : null}</div>`;
   else if (pg === 'arq') body = html`<${Archived} board=${board} />`;

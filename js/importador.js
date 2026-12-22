@@ -1,12 +1,12 @@
-// Converte o JSON de um quadro do Trello (API /1/boards/{id}?... ou "Exportar como JSON")
+// Converte o JSON exportado de outro organizador (quadro com lists, cards, labels, actions...)
 // nas linhas das tabelas do Dexter Quadros (supabase/schema.sql).
 // Modulo puro: roda no navegador e no Node, sem DOM e sem dependencias.
 
-import { DEFAULT_PROFILES, TRELLO_BG } from './consts.js';
+import { DEFAULT_PROFILES, FUNDO_COR } from './consts.js';
 import { isDoneListRow } from './consts.js';
 
-// Data de criacao embutida no id do Trello (8 primeiros hex = segundos desde 1970).
-export function dateFromTrelloId(id, fallback) {
+// Data de criacao embutida no id de origem (8 primeiros hex = segundos desde 1970).
+export function dataDoId(id, fallback) {
   const n = parseInt(String(id || '').slice(0, 8), 16);
   if (!Number.isFinite(n) || n <= 0) return fallback;
   const d = new Date(n * 1000);
@@ -30,7 +30,7 @@ function fieldValue(item) {
   return undefined;
 }
 
-export function trelloToRows(tb, { profiles = DEFAULT_PROFILES, actor = 'matheus', pos = 0 } = {}) {
+export function quadroParaLinhas(tb, { profiles = DEFAULT_PROFILES, actor = 'matheus', pos = 0 } = {}) {
   const now = new Date().toISOString();
   const stamp = { updated_at: now, upd_by: 'import' };
   const out = {
@@ -38,11 +38,14 @@ export function trelloToRows(tb, { profiles = DEFAULT_PROFILES, actor = 'matheus
     comments: [], attachments: [], custom_fields: [], activity: [],
   };
   const bid = tb.id;
-  const created = id => dateFromTrelloId(id, now);
+  const created = id => dataDoId(id, now);
 
-  // trello member id -> profile id
+  // id da pessoa na origem -> perfil, pelo nome completo (quem ja saiu do quadro aparece so no historico)
+  const porNome = new Map(profiles.filter(p => p.full_name).map(p => [norm(p.full_name), p.id]));
   const memberMap = new Map();
-  for (const p of profiles) if (p.trello_id) memberMap.set(p.trello_id, p.id);
+  for (const m of [...(tb.members || []), ...(tb.actions || []).flatMap(a => [a.memberCreator, a.member])]) {
+    const pid = m && porNome.get(norm(m.fullName)); if (pid) memberMap.set(m.id, pid);
+  }
   const who = tid => memberMap.get(tid) || null;
   const whoOrActor = tid => who(tid) || actor;
 
@@ -59,7 +62,7 @@ export function trelloToRows(tb, { profiles = DEFAULT_PROFILES, actor = 'matheus
     id: bid,
     name: tb.name,
     description: tb.desc || '',
-    color: TRELLO_BG[(tb.prefs || {}).background] || 'azul',
+    color: FUNDO_COR[(tb.prefs || {}).background] || 'azul',
     pos,
     closed: !!tb.closed,
     owner: actor,
@@ -68,7 +71,6 @@ export function trelloToRows(tb, { profiles = DEFAULT_PROFILES, actor = 'matheus
     prefs: {},
     is_template: false,
     next_number: cards.reduce((m, c) => Math.max(m, c.idShort || 0), 0) + 1,
-    trello_url: tb.url || null,
     created_by: actor,
     created_at: created(bid),
     ...stamp,

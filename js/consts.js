@@ -1,10 +1,10 @@
 // Constantes compartilhadas (perfis iniciais, paletas, tipos de atividade).
 
 export const DEFAULT_PROFILES = [
-  { id: 'matheus', name: 'Matheus', full_name: null, role: 'Sócio Gestor', area: 'Gestão, produto, ideia e vibecoding', color: '#302D7D', initials: 'MS', pos: 1, trello_id: null },
-  { id: 'vinicius', name: 'Vinícius', full_name: null, role: 'Sócio', area: 'Comercial e decisões de sócio', color: '#0D1F45', initials: 'VS', pos: 2, trello_id: null },
-  { id: 'gregor', name: 'Gregor', full_name: null, role: 'Sócio', area: 'Comercial e decisões de sócio', color: '#4B5A75', initials: 'GF', pos: 3, trello_id: null },
-  { id: 'lucas', name: 'Lucas', full_name: null, role: 'Desenvolvedor', area: 'Desenvolvimento e manutenção dos sistemas', color: '#4DC1EE', initials: 'LS', pos: 4, trello_id: null },
+  { id: 'matheus', name: 'Matheus', full_name: null, role: 'Sócio Gestor', area: 'Gestão, produto, ideia e vibecoding', color: '#302D7D', initials: 'MS', pos: 1 },
+  { id: 'vinicius', name: 'Vinícius', full_name: null, role: 'Sócio', area: 'Comercial e decisões de sócio', color: '#0D1F45', initials: 'VS', pos: 2 },
+  { id: 'gregor', name: 'Gregor', full_name: null, role: 'Sócio', area: 'Comercial e decisões de sócio', color: '#4B5A75', initials: 'GF', pos: 3 },
+  { id: 'lucas', name: 'Lucas', full_name: null, role: 'Desenvolvedor', area: 'Desenvolvimento e manutenção dos sistemas', color: '#4DC1EE', initials: 'LS', pos: 4 },
 ];
 
 export const ROLES = ['Sócio Gestor', 'Sócio', 'Desenvolvedor'];
@@ -14,10 +14,10 @@ export const BOARD_COLORS = {
   azul: '#302D7D', marinho: '#0D1F45', ciano: '#4DC1EE', ardosia: '#4B5A75',
   verde: '#2E9E6B', amarelo: '#E5B53A', laranja: '#E07B39', vermelho: '#D64545', roxo: '#7B5CC4', rosa: '#D9619C',
 };
-// Fundo do Trello -> cor do projeto
-export const TRELLO_BG = { blue: 'azul', sky: 'ciano', green: 'verde', lime: 'verde', orange: 'laranja', red: 'vermelho', purple: 'roxo', pink: 'rosa', grey: 'ardosia', yellow: 'amarelo' };
+// Fundo do quadro importado -> cor do projeto
+export const FUNDO_COR = { blue: 'azul', sky: 'ciano', green: 'verde', lime: 'verde', orange: 'laranja', red: 'vermelho', purple: 'roxo', pink: 'rosa', grey: 'ardosia', yellow: 'amarelo' };
 
-// Cores de etiqueta: mesmas chaves do Trello (green, green_dark, green_light...). Tons ajustados a marca.
+// Cores de etiqueta: mesmas chaves do arquivo importado (green, green_dark, green_light...). Tons ajustados a marca.
 const BASE = {
   green: '#2E9E6B', yellow: '#E5B53A', orange: '#E07B39', red: '#D64545', purple: '#7B5CC4',
   blue: '#302D7D', sky: '#4DC1EE', lime: '#8BBF3F', pink: '#D9619C', black: '#0D1F45',

@@ -1,4 +1,4 @@
-// Visao Tabela (como a Table view do Trello Premium): uma linha por cartao, colunas editaveis no lugar,
+// Visao Tabela: uma linha por cartao, colunas editaveis no lugar,
 // ordenar pelo cabecalho, agrupar, adicionar cartao e exportar CSV.
 import { html, useState, useEffect, useRef, useUI, Icon, Avatars, Avatar, LabelPill, boardColor, openPop, closePop, toast, openCard, openBoard, fmtDate, dueState, toLocalInput, fromLocalInput, plural, normTxt, download } from '../ui.js';
 import { useStore, T, profiles, listsOf, labelsOf, fieldsOf, checkProgress, boardsOpen } from '../store.js';
