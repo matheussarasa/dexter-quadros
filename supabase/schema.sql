@@ -42,6 +42,7 @@ create table if not exists lists (
   closed boolean default false,
   color text,                       -- chave de LABEL_COLORS ou null
   wip int,                          -- limite de cartoes (null = sem limite)
+  is_done boolean,                  -- lista de concluidos (null = decide pelo nome: Feito, Concluido...)
   created_at timestamptz default now(),
   updated_at timestamptz default now(), upd_by text
 );
@@ -59,7 +60,8 @@ create table if not exists cards (
   due_at timestamptz,
   due_done boolean default false,
   due_reminder int,                 -- minutos antes da entrega (null = sem lembrete)
-  done_at timestamptz,
+  done_at timestamptz,             -- quando foi concluido (entrega marcada ou entrou na lista de concluidos)
+  done_by text,                    -- quem concluiu
   labels text[] default '{}',       -- ids de labels
   members text[] default '{}',      -- ids de profiles
   watchers text[] default '{}',
@@ -165,6 +167,10 @@ create table if not exists automations (
   created_by text, created_at timestamptz default now(),
   updated_at timestamptz default now(), upd_by text
 );
+
+-- Colunas acrescentadas depois da primeira versao (rodar de novo e seguro)
+alter table cards add column if not exists done_by text;
+alter table lists add column if not exists is_done boolean;
 
 -- Acesso: quem tem o link mexe em tudo (pedido do Matheus). RLS ligado com politica aberta para o papel anon.
 do $$

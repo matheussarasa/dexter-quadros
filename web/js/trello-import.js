@@ -3,6 +3,7 @@
 // Modulo puro: roda no navegador e no Node, sem DOM e sem dependencias.
 
 import { DEFAULT_PROFILES, TRELLO_BG } from './consts.js';
+import { isDoneListRow } from './consts.js';
 
 // Data de criacao embutida no id do Trello (8 primeiros hex = segundos desde 1970).
 export function dateFromTrelloId(id, fallback) {
@@ -207,6 +208,22 @@ export function trelloToRows(tb, { profiles = DEFAULT_PROFILES, actor = 'matheus
       id: a.id, board_id: bid, card_id: cardId, actor: by, type,
       data: { card_title: d.card.name, ...data }, created_at: a.date, ...stamp,
     });
+  }
+
+  // Quando e quem concluiu: ultima entrada na lista de concluidos ou ultima marcacao da entrega
+  const listById = new Map(out.lists.map(l => [l.id, l]));
+  const acts = [...out.activity].sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
+  for (const c of out.cards) {
+    const l = listById.get(c.list_id);
+    const mine = acts.filter(a => a.card_id === c.id);
+    if (isDoneListRow(l)) {
+      const mv = mine.filter(a => a.type === 'card.move' && a.data && a.data.to === l.name).pop();
+      if (mv) { c.done_at = c.done_at && c.done_at > mv.created_at ? c.done_at : mv.created_at; c.done_by = mv.actor; }
+    }
+    if (c.due_done && !c.done_by) {
+      const dd = mine.filter(a => a.type === 'card.due_done' && a.data && a.data.value).pop();
+      if (dd) { c.done_by = dd.actor; c.done_at = c.done_at || dd.created_at; }
+    }
   }
 
   return out;

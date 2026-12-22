@@ -1,5 +1,6 @@
 // Tudo que altera dados passa por aqui: grava na tela na hora (otimista), manda para o banco numa fila
 // em ordem, registra a atividade e avisa a automacao (fire).
+import { isDoneList } from './store.js';
 import { T, bump, setLocal, removeLocal, listsOf, cardsOfList, cardsOfBoard, labelsOf, checklistsOf, itemsOf, itemsOfCard, commentsOf, attachmentsOf, fieldsOf, automationsOf, profile, profiles } from './store.js';
 import { SESSION } from './db.js';
 
@@ -208,6 +209,7 @@ export function createCard(listId, title, extra = {}, { index, top = false } = {
   const number = board.next_number || (Math.max(0, ...cardsOfBoard(board.id, true).map(c => c.number || 0)) + 1);
   upd('boards', board.id, { next_number: number + 1 });
   const card = { id: uid(), board_id: board.id, list_id: listId, title, description: '', pos, closed: false, number, labels: [], members: [], watchers: [], fields: {}, due_done: false, cover: null, is_template: false, created_by: me(), created_at: now(), ...extra };
+  if (isDoneList(list) && !card.done_at) { card.done_at = now(); card.done_by = me(); }
   ins('cards', card);
   log('card.create', { board_id: board.id, card_id: card.id, card_title: title, list: list.name });
   fire({ type: 'card.create', card_id: card.id, board_id: board.id, list_id: listId });
@@ -216,7 +218,10 @@ export function createCard(listId, title, extra = {}, { index, top = false } = {
 export function updateCard(id, patch, { silent = false } = {}) {
   const c = T.cards.get(id); if (!c) return;
   const base = { board_id: c.board_id, card_id: id, card_title: patch.title || c.title };
-  if ('due_done' in patch) patch.done_at = patch.due_done ? now() : null;
+  if ('due_done' in patch) {
+    if (patch.due_done) { patch.done_at = c.done_at || now(); patch.done_by = c.done_by || me(); }
+    else if (!isDoneList(c.list_id)) { patch.done_at = null; patch.done_by = null; }
+  }
   upd('cards', id, patch);
   if (silent) return;
   if ('title' in patch && patch.title !== c.title) log('card.rename', { ...base, from: c.title, to: patch.title });
@@ -250,6 +255,10 @@ export function moveCard(cardId, toListId, index, { boardChangeOnly } = {}) {
     const target = cardsOfList(toListId).filter(x => x.id !== cardId);
     patch.list_id = toListId;
     patch.pos = posAt(target, index ?? target.length);
+    // entrou na lista de concluidos: anota quando e quem; saiu: desfaz (se a entrega nao estiver marcada)
+    const was = isDoneList(fromList), will = isDoneList(toList);
+    if (will && !was && !c.done_at) { patch.done_at = now(); patch.done_by = me(); }
+    if (!will && was && !c.due_done) { patch.done_at = null; patch.done_by = null; }
   }
   if (toBoard !== c.board_id) {
     patch.board_id = toBoard;

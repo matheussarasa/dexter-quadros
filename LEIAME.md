@@ -18,6 +18,7 @@ Matheus (Sócio Gestor), Vinícius (Sócio), Gregor (Sócio), Lucas (Desenvolved
   - comentários com @menção e reação, atividade;
   - seguir, mover, copiar, link do cartão, arquivar e excluir.
 - **Visões:** Quadro, Tabela, Agenda, Linha do tempo e Painel. Também existem Agenda geral e Tabela geral, com todos os projetos.
+- **Entregas:** página com quem concluiu o quê, por pessoa, projeto e período (abre no desenvolvedor). Mostra entregas por semana, % no prazo, tempo médio, fila atual e planilha. Concluído = entrega marcada ou cartão na lista de concluídos (Feito, Concluído; dá para marcar outra lista pelo menu da lista). O cartão guarda quando e quem concluiu. Histórico antigo preenchido com `node importar/preencher-conclusoes.mjs`.
 - **Navegação e equipe:** filtro (palavra, membro, etiqueta, entrega), busca geral (Ctrl+K), notificações, Meus cartões, Equipe (quem faz o quê, com a matriz projeto x pessoa) e Arquivados.
 - **Automação:** regras, botões de cartão e de projeto, agendados e comandos por data de entrega.
 - **Projetos:** copiar projeto, modelos e exportar em JSON ou CSV. Para importar outro quadro do Trello: Criar, Projeto, Importar do Trello, usando o JSON exportado no Trello.

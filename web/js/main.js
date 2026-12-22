@@ -87,6 +87,7 @@ function Shell({ route }) {
   else if (parts[0] === 'agenda') page = html`<${Geral} view="agenda" titulo="Agenda geral" n="04" />`;
   else if (parts[0] === 'tabela') page = html`<${Geral} view="tabela" titulo="Tabela geral" n="05" />`;
   else if (parts[0] === 'arquivo') page = html`<${Arquivo} />`;
+  else if (parts[0] === 'entregas') page = html`<${LazyView} key=${route.raw} name="entregas" board=${null} />`;
   else page = html`<${Home} />`;
   useEffect(() => {
     const k = e => {
@@ -127,6 +128,7 @@ function Sidebar({ route, boardId, onClose }) {
       ${item('/', 'home', 'Início', !p0)}
       ${item('/meus', 'mine', 'Meus cartões', p0 === 'meus')}
       ${item('/equipe', 'users', 'Equipe: quem faz o quê', p0 === 'equipe')}
+      ${item('/entregas', 'dash', 'Entregas', p0 === 'entregas')}
       ${item('/agenda', 'calendar', 'Agenda geral', p0 === 'agenda')}
       ${item('/tabela', 'table', 'Tabela geral', p0 === 'tabela')}
       ${fav.length ? html`<div class="side-sec"><span>Favoritos</span></div>${fav.map(bItem)}` : null}
@@ -400,7 +402,7 @@ function Team() {
           <div><div class="rot" style="margin-top:4px">Responsabilidades</div><div style="color:var(--marinho)"><${InlineEdit} value=${p.area} placeholder="O que fica com esta pessoa" onSave=${v => A.updateProfile(p.id, { area: v })} /></div></div>
           <div class="nums"><span><b>${open.length}</b> abertos</span><span style=${late.length ? 'color:var(--vermelho)' : ''}><b style="color:inherit">${late.length}</b> atrasados</span><span><b>${doneWeek}</b> concluídos na semana</span></div>
           ${own.length ? html`<div class="leg">Responsável por: ${own.map(b => b.name).join(', ')}</div>` : null}
-          <a class="bt bt-sm" href=${'#/meus?p=' + p.id} style="align-self:flex-start">Ver cartões de ${p.name}</a>
+          <div class="linha-h"><a class="bt bt-sm" href=${'#/meus?p=' + p.id}>Cartões</a><a class="bt bt-sm" href=${'#/entregas?p=' + p.id}><${Icon} n="dash" s=${14} />Entregas</a></div>
         </div>`;
       })}
     </div>
