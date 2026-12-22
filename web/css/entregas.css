@@ -11,7 +11,7 @@
 .en-num b{font:700 28px/1.1 var(--fonte);color:var(--marinho)}
 .en-num .rot{margin:6px 0 2px}
 .en-num.alerta{border-left-color:var(--vermelho)}
-.en-graficos{display:grid;grid-template-columns:3fr 2fr;gap:14px;margin-bottom:14px}
+.en-graficos{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;margin-bottom:14px}
 .en-g{position:relative;width:100%}
 .en-g svg{display:block}
 .en-g .grade{stroke:var(--linha);stroke-width:1}
@@ -63,4 +63,4 @@
 .en-proj tfoot tr{cursor:default}
 .en-proj tfoot td{border-bottom:0;font-weight:700;color:var(--marinho)}
 .en-prog{display:grid;grid-template-columns:minmax(60px,1fr) 62px;align-items:center;gap:10px;white-space:nowrap}
-@media (max-width:900px){.en-numeros{grid-template-columns:1fr 1fr}.en-graficos{grid-template-columns:1fr}}
+@media (max-width:900px){.en-numeros{grid-template-columns:1fr 1fr}.en-graficos{grid-template-columns:minmax(0,1fr)}}
