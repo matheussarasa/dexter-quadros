@@ -9,7 +9,7 @@ const ok = (n, v) => { console.log((v ? 'OK  ' : 'ERRO') + ' ' + n); if (!v) pro
   for (let i = 0; i < 40 && !/localhost/.test(base); i++) {
     if ((await (await p.request.get(base + 'js/views/entregas.js?t=' + Date.now())).text()).includes('en-maos')) break;
     if (i === 39) { console.log('ERRO versao nova nao chegou'); process.exit(1); }
-    await p.waitForTimeout(6000);
+    await p.waitForTimeout(3000);
   }
   await p.goto(base); await p.waitForSelector('.perfil-bt'); await p.click('.perfil-bt:has-text("Matheus")'); await p.waitForSelector('.proj');
   await p.goto(base + '#/entregas'); await p.waitForSelector('.en-mao'); await p.waitForTimeout(3500);
