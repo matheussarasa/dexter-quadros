@@ -231,6 +231,18 @@ export function updateCard(id, patch, { silent = false } = {}) {
   if ('description' in patch && (patch.description || '') !== (c.description || '')) log('card.desc', base);
   if ('closed' in patch && patch.closed !== c.closed) log(patch.closed ? 'card.archive' : 'card.restore', base);
 }
+// Circulo de concluir (frente do cartao e cartao aberto), com ou sem data, em qualquer projeto.
+// Conclui = marca a entrega e leva ao topo do Feito. Se o projeto tem a regra "concluido vai para o Feito",
+// ela faz a mudanca de lista; senao, movo aqui. Ja no Feito: nao reabre por aqui (arrastar para fora).
+export function toggleConcluido(cardId) {
+  const c = T.cards.get(cardId); if (!c) return '';
+  if (isDoneList(c.list_id)) return 'no-feito';
+  if (c.due_done) { updateCard(cardId, { due_done: false }); return 'reaberto'; }
+  const regra = automationsOf(c.board_id).some(a => a.enabled !== false && a.kind === 'rule' && a.trigger?.type === 'card.due_done' && (a.actions || []).some(x => x.type === 'move_to'));
+  updateCard(cardId, { due_done: true });
+  if (!regra) { const feito = listsOf(c.board_id).find(l => isDoneList(l)); if (feito && T.cards.get(cardId)?.list_id !== feito.id) moveCard(cardId, feito.id, 0); }
+  return 'concluido';
+}
 function nextNumber(boardId) {
   const b = T.boards.get(boardId);
   const n = b.next_number || 1; upd('boards', boardId, { next_number: n + 1 }); return n;

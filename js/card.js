@@ -6,7 +6,7 @@ import { isDone } from './store.js';
 import { T, useStore, hold, release, listsOf, cardsOfList, labelsOf, fieldsOf, checklistsOf, itemsOf, commentsOf, attachmentsOf, activityOfCard, profiles, profile, boardsOpen, checkProgress, automationsOf } from './store.js';
 import * as A from './actions.js';
 import { LABEL_COLORS, labelStyle, ACT } from './consts.js';
-import { DescEditor } from './board.js';
+import { DescEditor, Concluir } from './board.js';
 
 const anchorAgain = () => { const r = UI.pop && UI.pop.r; return { getBoundingClientRect: () => r }; };
 export function fieldText(f, v) {
@@ -46,7 +46,7 @@ export function CardModal({ cardId, onClose }) {
       ${covAtt ? html`<div class="modal-capa"><img src=${covAtt.url} alt="" /></div>` : cov && cov.color ? html`<div class="modal-capa" style=${`background:${LABEL_COLORS[cov.color]?.hex};height:72px`}></div>` : null}
       ${card.closed ? html`<div style="background:var(--amarelo);color:var(--marinho);padding:10px 24px;font-weight:500;border-radius:${cov ? '0' : '14px 14px 0 0'}">Este cartão está arquivado.</div>` : null}
       <div class="modal-cab">
-        <${Icon} n="board" s=${20} cls="ic-t" />
+        <${Concluir} card=${card} grande=${true} />
         <div class="modal-tit">
           <${InlineEdit} value=${card.title} onSave=${v => A.updateCard(card.id, { title: v })} />
           <div class="modal-sub">${card.number ? html`<span>#${card.number} · </span>` : null}na lista <button onClick=${pop(MovePop, 'Mover cartão')}>${list?.name || '?'}</button> do projeto <button onClick=${() => { onClose(); go('/b/' + card.board_id); }}>${board.name}</button>

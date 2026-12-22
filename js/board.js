@@ -1,7 +1,7 @@
 // Pagina do projeto: cabecalho, troca de visao, quadro kanban (listas e cartoes com arrastar), menus e gaveta.
 import Sortable from '../vendor/sortable.js';
 import { html, h, useState, useEffect, useRef, useMemo, useUI, uiBump, Icon, Avatar, Avatars, LabelPill, InlineEdit, openPop, closePop, confirmBox, promptBox, toast, openCard, go, fmtDate, ago, dueState, boardColor, autosize, download, plural, Md } from './ui.js';
-import { isDoneList } from './store.js';
+import { isDoneList, isDone } from './store.js';
 import { T, useStore, hold, release, listsOf, cardsOfList, cardsOfBoard, labelsOf, fieldsOf, checkProgress, commentsOf, attachmentsOf, profiles, profile, activityOfBoard, liveCards, boardsOpen, checklistsOf, itemsOf } from './store.js';
 import * as A from './actions.js';
 import { getFilter, setFilter, matchCard, filterActive, filterCount, FilterPanel, clearFilter } from './filters.js';
@@ -205,7 +205,7 @@ export function CardFront({ card, board }) {
     ${cov && cov.color && !full ? html`<div class="capa" style=${`background:${LABEL_COLORS[cov.color]?.hex}`}></div>` : null}
     <div class="corpo">
       ${labels.length && !full ? html`<div class="etqs" onClick=${e => { e.stopPropagation(); localStorage.setItem(SHORT_KEY, short ? '0' : '1'); uiBump(); }}>${labels.map(l => html`<${LabelPill} key=${l.id} l=${l} compact=${short} />`)}</div>` : null}
-      <div class="tit">${prefs.cardNumbers ? html`<span class="num">#${card.number}</span>` : null}${card.title}</div>
+      <div class="tit"><${Concluir} card=${card} />${prefs.cardNumbers ? html`<span class="num">#${card.number}</span>` : null}${card.title}</div>
       ${fields.length ? html`<div class="campos">${fields.map(f => html`<span class="campo" key=${f.id}>${f.name}: ${fieldText(f, card.fields[f.id])}</span>`)}</div>` : null}
       <div class="pe"><div class="badges">
         ${watching ? html`<span class="bdg" title="Você segue este cartão"><${Icon} n="eye" s=${14} /></span>` : null}
@@ -219,6 +219,17 @@ export function CardFront({ card, board }) {
       </div>${(card.members || []).length ? html`<${Avatars} ids=${card.members} size=${24} max=${4} />` : null}</div>
     </div>
   </div>`;
+}
+
+// Circulo de concluir: na frente do cartao (aparece ao passar o mouse) e no cartao aberto. Nao depende de data.
+export function Concluir({ card, grande }) {
+  const ok = isDone(card), noFeito = isDoneList(card.list_id);
+  const titulo = !ok ? 'Concluir (vai para o Feito)' : noFeito ? 'Concluído. Para reabrir, arraste para outra lista' : 'Concluído: clique para reabrir';
+  const clicar = e => { e.stopPropagation(); e.preventDefault(); const r = A.toggleConcluido(card.id);
+    if (r === 'concluido') toast('Concluído' + (isDoneList(T.cards.get(card.id)?.list_id) ? ': foi para o Feito' : ''));
+    else if (r === 'no-feito') toast('Já está no Feito. Para reabrir, arraste para outra lista.'); };
+  return html`<button type="button" class=${'conc' + (ok ? ' on' : '') + (grande ? ' conc-g' : '')} title=${titulo} aria-label=${titulo} aria-pressed=${ok}
+    onMouseDown=${e => e.stopPropagation()} onClick=${clicar}><${Icon} n="check" s=${grande ? 15 : 11} /></button>`;
 }
 
 // ---------- menu da lista ----------
