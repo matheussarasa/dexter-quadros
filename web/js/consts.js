@@ -63,3 +63,7 @@ export const ACT = {
 // Lista de concluidos: marcada a mao (lists.is_done) ou, sem marcacao, pelo nome (Feito, Concluido, Entregue...).
 export const DONE_RE = /^(feito|feitos|conclu|done|entregue|finalizad)/i;
 export const isDoneListRow = l => !!l && (l.is_done === true || (l.is_done == null && DONE_RE.test((l.name || '').trim())));
+
+// Lista do que esta sendo feito agora, pelo nome; e lista so informativa ("Situação"), que nao e tarefa e nao entra em contagem.
+export const DOING_RE = /^(em andamento|fazendo|em execu|em curso|em progresso|em desenvolvimento|em teste|doing|in progress)/i;
+export const INFO_RE = /^situa[cç]/i;
