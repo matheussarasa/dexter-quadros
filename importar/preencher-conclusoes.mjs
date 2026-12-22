@@ -1,18 +1,18 @@
-// Preenche done_at e done_by (quando e quem concluiu) nos cartoes ja importados, pelo historico do export do Trello.
+// Preenche done_at e done_by (quando e quem concluiu) nos cartoes ja importados, pelo historico do export.
 // So mexe em cartao que ainda esta sem done_by. Uso: node importar/preencher-conclusoes.mjs [--local] [--arquivo <json>]
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { trelloToRows } from '../web/js/trello-import.js';
+import { quadroParaLinhas } from '../web/js/importador.js';
 import { DEFAULT_PROFILES as BASE } from '../web/js/consts.js';
 
 const args = process.argv.slice(2);
-const arq = args.includes('--arquivo') ? args[args.indexOf('--arquivo') + 1] : new URL('./trello-sem-sopro.json', import.meta.url);
+const arq = args.includes('--arquivo') ? args[args.indexOf('--arquivo') + 1] : new URL('./export-sem-sopro.json', import.meta.url);
 const extraP = new URL('./perfis-locais.json', import.meta.url);
 const extra = existsSync(extraP) ? JSON.parse(readFileSync(extraP, 'utf8')) : {};
 const profiles = BASE.map(p => ({ ...p, ...(extra[p.id] || {}) }));
 const exp = JSON.parse(readFileSync(arq, 'utf8'));
 const quadros = exp.lists && exp.cards ? [exp] : Object.values(exp);
 const alvo = new Map();
-for (const tb of quadros) for (const c of trelloToRows(tb, { profiles }).cards) if (c.done_at) alvo.set(c.id, { done_at: c.done_at, done_by: c.done_by || null });
+for (const tb of quadros) for (const c of quadroParaLinhas(tb, { profiles }).cards) if (c.done_at) alvo.set(c.id, { done_at: c.done_at, done_by: c.done_by || null });
 console.log('cartoes concluidos no export:', alvo.size);
 
 if (args.includes('--local')) {

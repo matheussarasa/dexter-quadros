@@ -1,16 +1,16 @@
-// Importador do Trello para o Dexter Quadros.
+// Importador de quadros de outro organizador (export em JSON) para o Dexter Quadros.
 //   node importar/importar.mjs --local                   grava web/dados-locais.json (semente do modo local)
 //   node importar/importar.mjs --supabase                envia para o Supabase (SUPABASE_URL e SUPABASE_KEY no .env da raiz)
-//   opcional: --arquivo <caminho>  (padrao importar/trello-dexter-export.json)
+//   opcional: --arquivo <caminho>  (padrao importar/export-completo.json)
 // Aceita {shortLink: quadro} (varios quadros) ou um quadro unico (tem .lists e .cards).
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { trelloToRows } from '../web/js/trello-import.js';
+import { quadroParaLinhas } from '../web/js/importador.js';
 import { DEFAULT_PROFILES as BASE_PROFILES } from '../web/js/consts.js';
 import { readFileSync, existsSync } from 'node:fs';
-// Sobrenome e id do Trello de cada perfil ficam em importar/perfis-locais.json (fora do git, o repositorio e publico)
+// O nome completo de cada perfil (que liga a pessoa ao historico importado) fica em importar/perfis-locais.json (fora do git, o repositorio e publico)
 const LOCAIS = new URL('./perfis-locais.json', import.meta.url);
 const extra = existsSync(LOCAIS) ? JSON.parse(readFileSync(LOCAIS, 'utf8')) : {};
 const DEFAULT_PROFILES = BASE_PROFILES.map(p => ({ ...p, ...(extra[p.id] || {}) }));
@@ -31,7 +31,7 @@ if (!flag('--local') && !flag('--supabase')) {
 // le o export
 function resolverArquivo() {
   const a = valor('--arquivo');
-  if (!a) return path.join(RAIZ, 'importar', 'trello-dexter-export.json');
+  if (!a) return path.join(RAIZ, 'importar', 'export-completo.json');
   if (fs.existsSync(a)) return path.resolve(a);
   const r = path.join(RAIZ, a);
   return r;
@@ -41,7 +41,7 @@ if (!fs.existsSync(arquivo)) { console.error('Arquivo nao encontrado: ' + arquiv
 const bruto = JSON.parse(fs.readFileSync(arquivo, 'utf8'));
 const quadros = (bruto && Array.isArray(bruto.lists) && Array.isArray(bruto.cards)) ? [bruto] : Object.values(bruto);
 if (!quadros.length || !quadros.every(q => q && Array.isArray(q.lists) && Array.isArray(q.cards))) {
-  console.error('Formato nao reconhecido: esperava um quadro do Trello ou {shortLink: quadro}.');
+  console.error('Formato nao reconhecido: esperava um quadro exportado em JSON ou {shortLink: quadro}.');
   process.exit(1);
 }
 
@@ -49,7 +49,7 @@ if (!quadros.length || !quadros.every(q => q && Array.isArray(q.lists) && Array.
 const tabelas = Object.fromEntries(TABELAS.map(t => [t, []]));
 tabelas.profiles = DEFAULT_PROFILES.map(p => ({ ...p }));
 quadros.forEach((q, i) => {
-  const rows = trelloToRows(q, { profiles: DEFAULT_PROFILES, actor: 'matheus', pos: 1024 * (i + 1) });
+  const rows = quadroParaLinhas(q, { profiles: DEFAULT_PROFILES, actor: 'matheus', pos: 1024 * (i + 1) });
   for (const t of Object.keys(rows)) tabelas[t].push(...rows[t]);
 });
 let repetidos = 0;

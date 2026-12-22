@@ -7,7 +7,7 @@ import { T, useStore, profiles, profile, boardsOpen, liveCards, isDone, isDoing,
 const PERIODOS = [[4, '4 semanas'], [8, '8 semanas'], [12, '3 meses'], [26, '6 meses'], [52, '12 meses']];
 const DIA = 864e5;
 const inicioSemana = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
-// ultima movimentacao real do cartao (o historico tem as datas do Trello; updated_at da importacao nao serve)
+// ultima movimentacao real do cartao (o historico tem as datas de origem; updated_at da importacao nao serve)
 const ultimoMov = c => (activityOfCard(c.id)[0] || {}).created_at || c.created_at;
 // desde quando esta na lista de agora: a ultima entrada nela; cartao que nunca mudou de lista conta da criacao
 const naListaDesde = c => {

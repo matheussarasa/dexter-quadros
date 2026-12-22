@@ -1,6 +1,6 @@
 -- Dexter Quadros: esquema do banco (Supabase / Postgres)
 -- Rodar inteiro no SQL Editor do projeto (ou pela API de gerenciamento). Pode rodar de novo: e idempotente.
--- Ids sao texto gerado no navegador (crypto.randomUUID) ou o id original do Trello na importacao.
+-- Ids sao texto gerado no navegador (crypto.randomUUID) ou o id original na importacao.
 -- Toda tabela tem updated_at (hora do cliente) e upd_by (sessao que gravou), usados para ignorar eco antigo do tempo real.
 
 create table if not exists profiles (
@@ -12,7 +12,6 @@ create table if not exists profiles (
   color text default '#302D7D',
   initials text,
   pos float8 default 0,
-  trello_id text,
   updated_at timestamptz default now(), upd_by text
 );
 
@@ -29,7 +28,6 @@ create table if not exists boards (
   prefs jsonb default '{}',         -- { cardAging:bool, showCovers:bool, cardNumbers:bool }
   is_template boolean default false,
   next_number int default 1,        -- numero curto do proximo cartao (#12)
-  trello_url text,
   created_by text, created_at timestamptz default now(),
   updated_at timestamptz default now(), upd_by text
 );
@@ -198,9 +196,9 @@ create policy anexos_gravar on storage.objects for insert to anon, authenticated
 create policy anexos_apagar on storage.objects for delete to anon, authenticated using (bucket_id = 'anexos');
 
 -- Perfis iniciais
-insert into profiles (id, name, full_name, role, area, color, initials, pos, trello_id) values
- ('matheus','Matheus',null,'Sócio Gestor','Gestão, produto, ideia e vibecoding','#302D7D','MS',1,null),
- ('vinicius','Vinícius',null,'Sócio','Comercial e decisões de sócio','#0D1F45','VS',2,null),
- ('gregor','Gregor',null,'Sócio','Comercial e decisões de sócio','#4B5A75','GF',3,null),
- ('lucas','Lucas',null,'Desenvolvedor','Desenvolvimento e manutenção dos sistemas','#4DC1EE','LS',4,null)
+insert into profiles (id, name, full_name, role, area, color, initials, pos) values
+ ('matheus','Matheus',null,'Sócio Gestor','Gestão, produto, ideia e vibecoding','#302D7D','MS',1),
+ ('vinicius','Vinícius',null,'Sócio','Comercial e decisões de sócio','#0D1F45','VS',2),
+ ('gregor','Gregor',null,'Sócio','Comercial e decisões de sócio','#4B5A75','GF',3),
+ ('lucas','Lucas',null,'Desenvolvedor','Desenvolvimento e manutenção dos sistemas','#4DC1EE','LS',4)
 on conflict (id) do nothing;

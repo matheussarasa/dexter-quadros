@@ -255,7 +255,7 @@ function Criar({ close }) {
   if (pg === 'projeto') return html`<${NovoProjeto} close=${close} />`;
   return html`<div class="menu">
     <button onClick=${() => setPg('cartao')}><${Icon} n="board" s=${16} /><span><b>Cartão</b><div class="leg">Em qualquer projeto e lista</div></span></button>
-    <button onClick=${() => setPg('projeto')}><${Icon} n="plus" s=${16} /><span><b>Projeto</b><div class="leg">Em branco, copiando outro ou importado do Trello</div></span></button>
+    <button onClick=${() => setPg('projeto')}><${Icon} n="plus" s=${16} /><span><b>Projeto</b><div class="leg">Em branco, cópia de um projeto ou importado de outro organizador</div></span></button>
   </div>`;
 }
 function NovoCartao({ close }) {
@@ -290,20 +290,20 @@ export function NovoProjeto({ close }) {
   const importar = async files => {
     setBusy(true);
     try {
-      const { trelloToRows } = await import('./trello-import.js');
+      const { quadroParaLinhas } = await import('./importador.js');
       let n = 0;
       for (const f of files) {
         const json = JSON.parse(await f.text());
         const many = json.lists && json.cards ? [json] : Object.values(json);
         for (const tb of many) {
           if (T.boards.get(tb.id) && !(await confirmBox(`"${tb.name}" já foi importado. Importar de novo por cima?`, { ok: 'Importar por cima' }))) continue;
-          const rows = trelloToRows(tb, { profiles: profiles(), actor: A.me(), pos: Math.max(0, ...boardsAll().map(b => b.pos || 0)) + 65536 });
+          const rows = quadroParaLinhas(tb, { profiles: profiles(), actor: A.me(), pos: Math.max(0, ...boardsAll().map(b => b.pos || 0)) + 65536 });
           for (const t of ['boards', 'lists', 'labels', 'custom_fields', 'cards', 'checklists', 'check_items', 'comments', 'attachments', 'activity']) if (rows[t] && rows[t].length) A.ins(t, rows[t]);
           n++;
         }
       }
       await A.flush();
-      toast(n ? `${plural(n, 'quadro importado', 'quadros importados')} do Trello` : 'Nada importado');
+      toast(n ? `${plural(n, 'quadro importado', 'quadros importados')}` : 'Nada importado');
       close();
     } catch (e) { toast('Não consegui ler o arquivo: ' + e.message, 'erro'); }
     setBusy(false);
@@ -318,9 +318,9 @@ export function NovoProjeto({ close }) {
     ${modo === 'copia' ? html`<select class="in" value=${from} onChange=${e => setFrom(e.target.value)}>${boardsAll().map(b => html`<option value=${b.id}>${b.is_template ? 'Modelo: ' : ''}${b.name}</option>`)}</select>
       <p class="leg" style="margin:4px 0 0">Leva listas, etiquetas, campos e automações, sem os cartões.</p>` : null}
     <button class="bt bt-pri" style="margin-top:12px;width:100%" disabled=${!name.trim()} onClick=${create}>Criar projeto</button>
-    <div class="rot" style="margin-top:18px">Importar do Trello</div>
-    <p class="leg" style="margin:0 0 6px">No Trello: menu do quadro, Imprimir, exportar e compartilhar, Exportar como JSON. Depois escolha o arquivo aqui.</p>
-    <label class="bt bt-bloco" style=${busy ? 'opacity:.6' : ''}><${Icon} n="upload" s=${15} />${busy ? 'Importando...' : 'Escolher arquivo .json do Trello'}<input type="file" accept=".json,application/json" multiple style="display:none" disabled=${busy} onChange=${e => importar([...e.target.files])} /></label>
+    <div class="rot" style="margin-top:18px">Importar de outro organizador</div>
+    <p class="leg" style="margin:0 0 6px">No organizador que você usa hoje, exporte o quadro como JSON (fica no menu do quadro). Depois escolha o arquivo aqui.</p>
+    <label class="bt bt-bloco" style=${busy ? 'opacity:.6' : ''}><${Icon} n="upload" s=${15} />${busy ? 'Importando...' : 'Escolher arquivo .json'}<input type="file" accept=".json,application/json" multiple style="display:none" disabled=${busy} onChange=${e => importar([...e.target.files])} /></label>
   </div>`;
 }
 

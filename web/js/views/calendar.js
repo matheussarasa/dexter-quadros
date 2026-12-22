@@ -1,4 +1,4 @@
-// Visao Agenda (como a Calendar view do Trello Premium): mes e semana, cartoes no dia da entrega,
+// Visao Agenda (calendario): mes e semana, cartoes no dia da entrega,
 // arrastar para mudar a data, criar cartao clicando no dia e lateral "Sem data".
 // Cartao com inicio e entrega em dias diferentes aparece so no dia da entrega, com "desde <inicio>".
 import { html, useState, useEffect, useRef, useUI, Icon, Avatars, boardColor, openPop, closePop, toast, openCard, fmtDate, dueState, MESES_LONGOS, DIAS, sameDay } from '../ui.js';

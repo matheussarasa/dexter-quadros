@@ -128,7 +128,7 @@ export function deleteBoard(id) {
 export function copyBoard(boardId, { name, keepCards = true, asTemplate = false } = {}) {
   const src = T.boards.get(boardId);
   const map = new Map(); const nid = old => { if (!map.has(old)) map.set(old, uid()); return map.get(old); };
-  const nb = { ...src, id: nid(src.id), name: name || src.name + ' (cópia)', starred_by: [], watchers: [], is_template: asTemplate, closed: false, created_by: me(), created_at: now(), trello_url: null, pos: Math.max(0, ...[...T.boards.values()].map(b => b.pos || 0)) + GAP };
+  const nb = { ...src, id: nid(src.id), name: name || src.name + ' (cópia)', starred_by: [], watchers: [], is_template: asTemplate, closed: false, created_by: me(), created_at: now(), pos: Math.max(0, ...[...T.boards.values()].map(b => b.pos || 0)) + GAP };
   ins('boards', nb);
   ins('labels', labelsOf(boardId).map(l => ({ ...l, id: nid(l.id), board_id: nb.id })));
   ins('custom_fields', fieldsOf(boardId).map(f => ({ ...f, id: nid(f.id), board_id: nb.id })));
