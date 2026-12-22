@@ -2,6 +2,7 @@
 // anexo, campos. Tambem: item de atividade, editor de etiquetas e de campos do projeto.
 import Sortable from '../vendor/sortable.js';
 import { html, h, useState, useEffect, useRef, useUI, UI, Icon, Avatar, Avatars, LabelPill, InlineEdit, Md, openPop, closePop, confirmBox, promptBox, toast, openCard, go, fmtDate, ago, dueState, DUE_TXT, toLocalInput, fromLocalInput, boardColor, autosize, normTxt, fmtBytes, plural } from './ui.js';
+import { isDone } from './store.js';
 import { T, useStore, hold, release, listsOf, cardsOfList, labelsOf, fieldsOf, checklistsOf, itemsOf, commentsOf, attachmentsOf, activityOfCard, profiles, profile, boardsOpen, checkProgress, automationsOf } from './store.js';
 import * as A from './actions.js';
 import { LABEL_COLORS, labelStyle, ACT } from './consts.js';
@@ -49,7 +50,8 @@ export function CardModal({ cardId, onClose }) {
         <div class="modal-tit">
           <${InlineEdit} value=${card.title} onSave=${v => A.updateCard(card.id, { title: v })} />
           <div class="modal-sub">${card.number ? html`<span>#${card.number} · </span>` : null}na lista <button onClick=${pop(MovePop, 'Mover cartão')}>${list?.name || '?'}</button> do projeto <button onClick=${() => { onClose(); go('/b/' + card.board_id); }}>${board.name}</button>
-            ${watching ? html` · <${Icon} n="eye" s=${13} cls="ic-inline" /> seguindo` : null}${card.is_template ? ' · modelo' : ''}</div>
+            ${watching ? html` · <${Icon} n="eye" s=${13} cls="ic-inline" /> seguindo` : null}${card.is_template ? ' · modelo' : ''}
+            ${card.done_at && isDone(card) ? html`<div class="concluido-por"><${Icon} n="check" s=${13} cls="ic-inline" /> Concluído ${card.done_by ? 'por ' + (profile(card.done_by)?.name || card.done_by) + ' ' : ''}em ${fmtDate(card.done_at, { year: true })}</div>` : null}</div>
         </div>
       </div>
       <div class="modal-corpo">

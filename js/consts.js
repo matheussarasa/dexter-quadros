@@ -59,3 +59,7 @@ export const ACT = {
   'checklist.add': 'adicionou checklist em', 'checklist.remove': 'removeu checklist de', 'item.check': 'marcou item em',
   'comment.add': 'comentou em', 'attachment.add': 'anexou em', 'field.set': 'preencheu campo em', 'automation.run': 'automação rodou em',
 };
+
+// Lista de concluidos: marcada a mao (lists.is_done) ou, sem marcacao, pelo nome (Feito, Concluido, Entregue...).
+export const DONE_RE = /^(feito|feitos|conclu|done|entregue|finalizad)/i;
+export const isDoneListRow = l => !!l && (l.is_done === true || (l.is_done == null && DONE_RE.test((l.name || '').trim())));

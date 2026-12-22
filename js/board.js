@@ -1,6 +1,7 @@
 // Pagina do projeto: cabecalho, troca de visao, quadro kanban (listas e cartoes com arrastar), menus e gaveta.
 import Sortable from '../vendor/sortable.js';
 import { html, h, useState, useEffect, useRef, useMemo, useUI, uiBump, Icon, Avatar, Avatars, LabelPill, InlineEdit, openPop, closePop, confirmBox, promptBox, toast, openCard, go, fmtDate, ago, dueState, boardColor, autosize, download, plural, Md } from './ui.js';
+import { isDoneList } from './store.js';
 import { T, useStore, hold, release, listsOf, cardsOfList, cardsOfBoard, labelsOf, fieldsOf, checkProgress, commentsOf, attachmentsOf, profiles, profile, activityOfBoard, liveCards, boardsOpen, checklistsOf, itemsOf } from './store.js';
 import * as A from './actions.js';
 import { getFilter, setFilter, matchCard, filterActive, filterCount, FilterPanel, clearFilter } from './filters.js';
@@ -11,7 +12,7 @@ import { CardMenu, LabelsPop, MembersPop, DatesPop, MovePop, CopyPop, ActivityIt
 export const VIEWS = [
   ['quadro', 'Quadro', 'board'], ['tabela', 'Tabela', 'table'], ['agenda', 'Agenda', 'calendar'], ['linha', 'Linha do tempo', 'timeline'], ['painel', 'Painel', 'dash'],
 ];
-const VIEW_FILE = { tabela: 'table', agenda: 'calendar', linha: 'timeline', painel: 'dashboard' };
+const VIEW_FILE = { tabela: 'table', agenda: 'calendar', linha: 'timeline', painel: 'dashboard', entregas: 'entregas' };
 const loaded = {};
 export function LazyView({ name, board }) {
   const file = VIEW_FILE[name];
@@ -19,7 +20,7 @@ export function LazyView({ name, board }) {
   useEffect(() => {
     if (!file || loaded[file]) return;
     const link = document.createElement('link'); link.rel = 'stylesheet';
-    link.href = 'css/' + { table: 'tabela', calendar: 'agenda', timeline: 'linha', dashboard: 'painel' }[file] + '.css';
+    link.href = 'css/' + { table: 'tabela', calendar: 'agenda', timeline: 'linha', dashboard: 'painel', entregas: 'entregas' }[file] + '.css';
     document.head.appendChild(link);
     import('./views/' + file + '.js').then(m => { loaded[file] = m.default; set(x => x + 1); })
       .catch(e => { console.error(e); loaded[file] = () => html`<div class="vazio">Esta visão ainda não carregou. ${e.message}</div>`; set(x => x + 1); });
@@ -137,6 +138,7 @@ function ListCol({ list, board, f, collapsed }) {
     <div class="lh"><${Icon} n="collapse" s=${15} /><span class="vert">${list.name}</span><span class="qt">${all.length}</span></div></div>`;
   return html`<div class="lista lista-arr" data-id=${list.id} style=${list.color ? `--lcor:${LABEL_COLORS[list.color]?.hex}` : ''}>
     <div class="lh">
+      ${isDoneList(list) ? html`<span class="lista-feito" title="Lista de concluídos: o cartão que entra aqui conta como entrega"><${Icon} n="check" s=${14} /></span>` : null}
       <div class="nome"><${InlineEdit} value=${list.name} onSave=${v => A.updateList(list.id, { name: v })} /></div>
       <span class=${'qt' + (over ? ' estouro' : '')} title=${list.wip ? `Limite de ${list.wip} cartões` : ''}>${filterActive(f) ? `${cards.length}/${all.length}` : all.length}${list.wip ? ' / ' + list.wip : ''}</span>
       <button class="ib" title="Recolher" onClick=${() => toggleColl(list.id)}><${Icon} n="collapse" s=${15} /></button>
@@ -247,6 +249,7 @@ function ListMenu({ list, board, close, onAdd }) {
     <button onClick=${() => setPg('mover-todos')}><${Icon} n="move" s=${15} />Mover todos os cartões</button>
     <button onClick=${async () => { close(); if (await confirmBox(`Arquivar os ${cardsOfList(list.id).length} cartões de "${list.name}"?`, { ok: 'Arquivar' })) A.archiveCardsOfList(list.id); }}><${Icon} n="archive" s=${15} />Arquivar todos os cartões</button>
     <div class="sep"></div>
+    <button onClick=${() => { A.updateList(list.id, { is_done: !isDoneList(list) }); close(); toast(isDoneList(list) ? 'Deixou de ser lista de concluídos' : 'Cartão que entrar aqui conta como entrega concluída'); }}><${Icon} n="checkbox" s=${15} />${isDoneList(list) ? 'Deixar de contar como concluídos' : 'Contar como lista de concluídos'}</button>
     <button onClick=${() => setPg('cor')}><${Icon} n="dot" s=${15} />Cor da lista</button>
     <button onClick=${async () => { close(); const v = await promptBox('Limite de cartões na lista (vazio = sem limite)', list.wip ? String(list.wip) : ''); if (v === null) return; const n = parseInt(v, 10); A.updateList(list.id, { wip: n > 0 ? n : null }); }}><${Icon} n="alert" s=${15} />Limite de cartões${list.wip ? ` (${list.wip})` : ''}</button>
     <button onClick=${() => { close(); toggleColl(list.id); }}><${Icon} n="collapse" s=${15} />Recolher lista</button>

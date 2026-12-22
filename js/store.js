@@ -2,6 +2,7 @@
 // e o hook useStore() que redesenha o componente quando qualquer dado muda.
 import { useState, useEffect } from '../vendor/preact-htm.js';
 import { TABLES, SESSION, cascadeIds } from './db.js';
+import { isDoneListRow } from './consts.js';
 
 export const T = {};
 for (const t of TABLES) T[t] = new Map();
@@ -113,3 +114,7 @@ export function checkProgress(cardId) {
   const items = itemsOfCard(cardId);
   return { done: items.filter(i => i.done).length, total: items.length };
 }
+
+// Concluido = entrega marcada ou cartao numa lista de concluidos
+export const isDoneList = l => isDoneListRow(typeof l === 'string' ? T.lists.get(l) : l);
+export const isDone = c => !!c && (!!c.due_done || isDoneList(c.list_id));
