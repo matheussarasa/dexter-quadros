@@ -7,7 +7,7 @@ const ok = (n, v) => { console.log((v ? 'OK  ' : 'ERRO') + ' ' + n); if (!v) pro
   const p = await (await b.newContext({ viewport: { width: 1440, height: 1700 } })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   for (let i = 0; i < 40 && !/localhost/.test(base); i++) {
-    if ((await (await p.request.get(base + 'js/views/entregas.js?t=' + Date.now())).text()).includes('en-maos') && (await (await p.request.get(base + 'css/entregas.css?t=' + Date.now())).text()).includes('minmax(0,3fr)')) break;
+    if ((await (await p.request.get(base + 'js/views/entregas.js?t=' + Date.now())).text()).includes('en-periodo') && (await (await p.request.get(base + 'css/entregas.css?t=' + Date.now())).text()).includes('en-periodo')) break;
     if (i === 39) { console.log('ERRO versao nova nao chegou'); process.exit(1); }
     await p.waitForTimeout(3000);
   }
